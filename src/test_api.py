@@ -43,6 +43,8 @@ code, d = call('post', '/api/users/me/', t, json={'name':'Cindy Y','notify_expir
 code, d = call('get', '/api/shopping/', t); ok(len(d['items'])==4 and d['items'][-1]['checked_by']['name']=='Maya Chen', 'shopping list')
 code, d = call('post', '/api/shopping/', t, json={'name':'Rice','note':'Running low'}); ok(code==201 and d['note']=='Running low', 'add shopping'); sid=d['id']
 code, d = call('post', f'/api/shopping/{sid}/', t, json={'checked':True}); ok(d['checked'] and d['checked_by']['username']=='cindy.y', 'check off')
+code, d = call('post', '/api/shopping/', t, json={'name':'rice'}); ok(code==200 and d['id']==sid and not d['checked'], 'grabbed item re-added, no copy')
+code, d = call('post', '/api/shopping/', t, json={'name':'RICE'}); ok(code==409, 'duplicate refused')
 code, d = call('delete', f'/api/shopping/{sid}/', t); ok(code==200, 'remove shopping')
 import base64 as _b64
 png = _b64.b64encode(b'\x89PNG\r\n\x1a\n' + b'0'*20).decode()

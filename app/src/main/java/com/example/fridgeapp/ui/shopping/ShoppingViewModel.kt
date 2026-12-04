@@ -68,7 +68,10 @@ class ShoppingViewModel(
 
     fun toggle(entry: ShoppingEntry) = viewModelScope.launch { repo.setChecked(entry.id, !entry.checked) }
 
-    fun add(name: String) = viewModelScope.launch { repo.add(name) }
+    /** Calls [onResult] with an error message (already on the list...) or null when added. */
+    fun add(name: String, onResult: (String?) -> Unit) = viewModelScope.launch { onResult(repo.add(name)) }
+
+    fun delete(entry: ShoppingEntry) = viewModelScope.launch { repo.remove(entry.id) }
 
     /** "Clear grabbed": removes everything that's been checked off. */
     fun clearGrabbed() = viewModelScope.launch {

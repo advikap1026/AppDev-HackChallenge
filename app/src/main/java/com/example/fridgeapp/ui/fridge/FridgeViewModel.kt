@@ -102,18 +102,13 @@ class FridgeViewModel(
 
     /** "Add to Grocery List" on the detail card. */
     fun addToGrocery(item: FoodItem) = viewModelScope.launch {
-        if (item.onShoppingList) {
-            controls.value = controls.value.copy(message = "${item.name} is already on the list")
-            return@launch
-        }
         val note = when {
             item.daysLeft() < 0 -> "Expired"
             item.isShared -> "Shared · running low"
             else -> "Running low"
         }
-        shopping.add(item.name, note)
-        repo.updateItem(item.copy(onShoppingList = true))
-        controls.value = controls.value.copy(message = "Added ${item.name} to the grocery list")
+        val error = shopping.add(item.name, note)
+        controls.value = controls.value.copy(message = error ?: "Added ${item.name} to the grocery list")
     }
 
     /** Save on the "Add to Pantry" dialog. [photoJpeg] is the picked image, if any. */

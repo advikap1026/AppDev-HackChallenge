@@ -16,13 +16,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,6 +67,7 @@ fun ShoppingScreen(viewModel: ShoppingViewModel) {
         onSortChange = viewModel::onSortChange,
         onQueryChange = viewModel::onQueryChange,
         onToggle = viewModel::toggle,
+        onDelete = viewModel::delete,
         onClearGrabbed = viewModel::clearGrabbed
     )
 }
@@ -73,6 +79,7 @@ fun ShoppingContent(
     onSortChange: (ShoppingSort) -> Unit,
     onQueryChange: (String) -> Unit,
     onToggle: (ShoppingEntry) -> Unit,
+    onDelete: (ShoppingEntry) -> Unit,
     onClearGrabbed: () -> Unit
 ) {
     LazyColumn(
@@ -108,21 +115,60 @@ fun ShoppingContent(
                         )
                     }
                     state.entries.forEachIndexed { index, entry ->
-                        if (index > 0) HorizontalDivider(color = Divider)
-                        ShoppingRow(entry, onToggle = { onToggle(entry) })
+                        key(entry.id) {
+                            if (index > 0) HorizontalDivider(color = Divider)
+                            SwipeToDelete(onDelete = { onDelete(entry) }) {
+                                ShoppingRow(entry, onToggle = { onToggle(entry) })
+                            }
+                        }
                     }
                 }
             }
         }
-        if (state.hasGrabbed) {
+        if (state.entries.isNotEmpty()) {
             item {
-                Text(
-                    "Clear grabbed",
-                    fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = Blue,
-                    modifier = Modifier.padding(start = 4.dp, top = 14.dp).clickable(onClick = onClearGrabbed)
-                )
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Swipe left to delete", fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Muted)
+                    if (state.hasGrabbed) {
+                        Text(
+                            "Clear grabbed",
+                            fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = Blue,
+                            modifier = Modifier.clickable(onClick = onClearGrabbed)
+                        )
+                    }
+                }
             }
         }
+    }
+}
+
+/** Swipe a row to the left to delete it; a red "Delete" shows underneath while swiping. */
+@Suppress("DEPRECATION")
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SwipeToDelete(onDelete: () -> Unit, content: @Composable () -> Unit) {
+    val state = rememberSwipeToDismissBoxState(
+        confirmValueChange = { value ->
+            if (value == SwipeToDismissBoxValue.EndToStart) onDelete()
+            value == SwipeToDismissBoxValue.EndToStart
+        }
+    )
+    SwipeToDismissBox(
+        state = state,
+        enableDismissFromStartToEnd = false,
+        backgroundContent = {
+            Box(
+                Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)).background(Rust).padding(horizontal = 16.dp),
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                Text("Delete", fontFamily = Nunito, fontWeight = FontWeight.Black, fontSize = 14.sp, color = Color.White)
+            }
+        }
+    ) {
+        Box(Modifier.background(Color.White)) { content() }
     }
 }
 
@@ -179,6 +225,6 @@ private fun CheckBox(checked: Boolean) {
 @Composable
 private fun ShoppingPreview() {
     FridgeAppTheme {
-        ShoppingContent(ShoppingUiState(SampleData.shopping, hasGrabbed = true), {}, {}, {}, {}, {})
+        ShoppingContent(ShoppingUiState(SampleData.shopping, hasGrabbed = true), {}, {}, {}, {}, {}, {})
     }
 }

@@ -198,7 +198,8 @@ def register_routes(app):
         user = User.query.filter_by(username=username).first()
         if user is None or not user.check_password(str(data.get("password", ""))):
             return failure("Wrong username or password", 401)
-        token = user.new_session()
+        # Reuse the current session so logging in on a second phone doesn't log out the first
+        token = user.session_token or user.new_session()
         db.session.commit()
         return success({"token": token, "user": user.serialize()})
 
@@ -437,6 +438,19 @@ def register_routes(app):
         name = str(data.get("name", "")).strip()
         if not name:
             return failure("name is required")
+        existing = ShoppingListItem.query.filter(
+            ShoppingListItem.household_id == g.user.household_id,
+            db.func.lower(ShoppingListItem.name) == name.lower(),
+        ).first()
+        if existing is not None and not existing.checked:
+            return failure(f"{existing.name} is already on the list", 409)
+        if existing is not None:
+            # Grabbed before and needed again: put the same line back instead of adding a copy
+            existing.checked = False
+            existing.checked_by = None
+            existing.note = data.get("note") or existing.note
+            db.session.commit()
+            return success(existing.serialize(), 200)
         entry = ShoppingListItem(
             name=name, store=data.get("store") or None, note=data.get("note") or None,
             household_id=g.user.household_id, added_by=g.user

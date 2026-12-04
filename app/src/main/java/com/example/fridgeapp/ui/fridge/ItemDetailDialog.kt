@@ -138,7 +138,7 @@ fun ItemDetailCard(
 
         WhiteCard(Modifier.fillMaxWidth().clickable(onClick = onAddToGrocery)) {
             Text(
-                if (item.onShoppingList) "On the Grocery List" else "Add to Grocery List",
+                "Add to Grocery List",
                 fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Muted,
                 modifier = Modifier.padding(16.dp)
             )

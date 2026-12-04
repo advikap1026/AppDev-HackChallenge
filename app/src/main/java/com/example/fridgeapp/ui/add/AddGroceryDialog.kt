@@ -16,13 +16,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.example.fridgeapp.ui.components.DialogTitle
+import com.example.fridgeapp.ui.components.ErrorText
 import com.example.fridgeapp.ui.components.FloatingCard
 import com.example.fridgeapp.ui.components.OutlinedField
 import com.example.fridgeapp.ui.components.SaveButton
 
 /** "Add to Grocery List" popup: just a name and Save. */
 @Composable
-fun AddGroceryDialog(onDismiss: () -> Unit, onSave: (String) -> Unit) {
+fun AddGroceryDialog(error: String?, onDismiss: () -> Unit, onSave: (String) -> Unit, onEdit: () -> Unit = {}) {
     var name by remember { mutableStateOf("") }
     FloatingCard(onDismiss = onDismiss) {
         Column(Modifier.padding(start = 19.dp, end = 19.dp, top = 18.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -30,10 +31,11 @@ fun AddGroceryDialog(onDismiss: () -> Unit, onSave: (String) -> Unit) {
             OutlinedField(
                 label = "Food Name",
                 value = name,
-                onValueChange = { name = it },
+                onValueChange = { name = it; onEdit() },
                 placeholder = "Oat milk",
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
             )
+            ErrorText(error)
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
                 SaveButton(onClick = { onSave(name) }, enabled = name.isNotBlank())
             }

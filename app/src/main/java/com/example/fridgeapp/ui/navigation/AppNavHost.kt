@@ -42,6 +42,7 @@ fun AppNavHost() {
     val settingsViewModel: SettingsViewModel = viewModel()
     val shoppingViewModel: ShoppingViewModel = viewModel()
     var adding by remember { mutableStateOf(AddKind.NONE) }
+    var groceryError by remember { mutableStateOf<String?>(null) }
 
     Scaffold(
         containerColor = Cream,
@@ -103,11 +104,17 @@ fun AppNavHost() {
             }
         )
         AddKind.GROCERY -> AddGroceryDialog(
-            onDismiss = { adding = AddKind.NONE },
+            error = groceryError,
+            onDismiss = { adding = AddKind.NONE; groceryError = null },
+            onEdit = { groceryError = null },
             onSave = { name ->
-                shoppingViewModel.add(name)
-                adding = AddKind.NONE
-                navController.goToTab(Screen.Shopping)
+                shoppingViewModel.add(name) { error ->
+                    groceryError = error
+                    if (error == null) {
+                        adding = AddKind.NONE
+                        navController.goToTab(Screen.Shopping)
+                    }
+                }
             }
         )
         AddKind.NONE -> Unit
