@@ -1,0 +1,99 @@
+package com.example.fridgeapp.data.repository
+
+import android.util.Log
+import com.example.fridgeapp.data.SampleData
+import com.example.fridgeapp.data.model.UserProfile
+import com.example.fridgeapp.data.network.ApiClient
+import com.example.fridgeapp.data.network.ApiException
+import com.example.fridgeapp.data.network.Session
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import org.json.JSONObject
+
+/**
+ * The logged-in user. Logging in goes through /api/login/ (or /api/register/).
+ * If the server can't be reached at all, the app falls back to an offline demo with sample data.
+ */
+class UserRepository(
+    private val api: ApiClient,
+    seed: UserProfile = SampleData.me
+) {
+    private val _user = MutableStateFlow(seed)
+    val user: StateFlow<UserProfile> = _user.asStateFlow()
+
+    private val _isLoggedIn = MutableStateFlow(false)
+    val isLoggedIn: StateFlow<Boolean> = _isLoggedIn.asStateFlow()
+
+    /** True when logged in through the backend; false in offline demo mode. */
+    private val _isOnline = MutableStateFlow(false)
+    val isOnline: StateFlow<Boolean> = _isOnline.asStateFlow()
+
+    /** Returns an error message to show, or null when logged in. */
+    suspend fun logIn(username: String, password: String): String? =
+        authenticate("/api/login/", JSONObject().put("username", username.trim()).put("password", password))
+
+    suspend fun register(username: String, password: String): String? {
+        val handle = username.trim().removePrefix("@")
+        return authenticate(
+            "/api/register/",
+            JSONObject().put("username", handle).put("password", password).put("name", handle.replaceFirstChar { it.uppercase() })
+        )
+    }
+
+    private suspend fun authenticate(path: String, body: JSONObject): String? = try {
+        val response = JSONObject(api.post(path, body))
+        Session.token = response.getString("token")
+        _user.value = parseUser(response.getJSONObject("user"))
+        _isOnline.value = true
+        _isLoggedIn.value = true
+        null
+    } catch (e: ApiException) {
+        e.message ?: "Couldn't log in"
+    } catch (e: Exception) {
+        // No server running: keep the demo profile so the app is still usable
+        Log.w(TAG, "Backend unreachable, using offline demo", e)
+        val handle = body.optString("username")
+        if (handle.isNotBlank()) _user.update { it.copy(username = handle) }
+        _isOnline.value = false
+        _isLoggedIn.value = true
+        null
+    }
+
+    suspend fun logOut() {
+        if (_isOnline.value) runCatching { api.post("/api/logout/") }
+        Session.token = null
+        _isOnline.value = false
+        _isLoggedIn.value = false
+    }
+
+    suspend fun rename(name: String) = save(JSONObject().put("name", name)) { it.copy(name = name) }
+
+    suspend fun setNotifyExpiring(on: Boolean) =
+        save(JSONObject().put("notify_expiring", on)) { it.copy(notifyExpiring = on) }
+
+    suspend fun setNotifyRoommateMessages(on: Boolean) =
+        save(JSONObject().put("notify_roommate_messages", on)) { it.copy(notifyRoommateMessages = on) }
+
+    /** Updates the screen right away, then saves to the server. */
+    private suspend fun save(changes: JSONObject, local: (UserProfile) -> UserProfile) {
+        _user.update(local)
+        if (!_isOnline.value) return
+        runCatching { parseUser(JSONObject(api.post("/api/users/me/", changes))) }
+            .onSuccess { _user.value = it }
+            .onFailure { Log.w(TAG, "Couldn't save profile", it) }
+    }
+
+    private fun parseUser(json: JSONObject) = UserProfile(
+        id = json.opt("id")?.toString().orEmpty(),
+        name = json.optString("name"),
+        username = json.optString("username"),
+        notifyExpiring = json.optBoolean("notify_expiring", true),
+        notifyRoommateMessages = json.optBoolean("notify_roommate_messages", true)
+    )
+
+    private companion object {
+        const val TAG = "UserRepository"
+    }
+}

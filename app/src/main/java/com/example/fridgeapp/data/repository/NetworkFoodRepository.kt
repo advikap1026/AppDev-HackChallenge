@@ -4,6 +4,7 @@ import android.util.Log
 import com.example.fridgeapp.data.SampleData
 import com.example.fridgeapp.data.model.FoodItem
 import com.example.fridgeapp.data.network.ApiClient
+import com.example.fridgeapp.data.network.ApiException
 import com.example.fridgeapp.data.network.FoodJson
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -39,8 +40,14 @@ class NetworkFoodRepository(
                 _isOnline.value = true
             }
             .onFailure {
-                _isOnline.value = false
-                Log.w(TAG, "Couldn't load items, showing local data", it)
+                if (it is ApiException) {
+                    // The server answered (e.g. not in a house yet): show its view, which is empty
+                    _items.value = emptyList()
+                    _isOnline.value = true
+                } else {
+                    _isOnline.value = false
+                    Log.w(TAG, "Couldn't reach the server, showing local data", it)
+                }
             }
     }
 

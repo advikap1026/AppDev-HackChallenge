@@ -67,6 +67,9 @@ fun FridgeScreen(viewModel: FridgeViewModel) {
     val state by viewModel.uiState.collectAsState()
     val context = LocalContext.current
 
+    // Reload from the backend every time the kitchen opens (after logging in, joining a house...)
+    LaunchedEffect(Unit) { viewModel.refresh() }
+
     LaunchedEffect(state.message) {
         state.message?.let {
             Toast.makeText(context, it, Toast.LENGTH_SHORT).show()

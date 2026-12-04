@@ -1,6 +1,7 @@
 package com.example.fridgeapp.ui.household
 
 import android.content.Intent
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +24,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,8 +64,14 @@ import com.example.fridgeapp.ui.theme.White
 fun HouseholdScreen(viewModel: HouseholdViewModel) {
     val state by viewModel.uiState.collectAsState()
     val context = LocalContext.current
-    var showJoin by remember { mutableStateOf(false) }
     var confirmLeave by remember { mutableStateOf(false) }
+
+    LaunchedEffect(state.notice) {
+        state.notice?.let {
+            Toast.makeText(context, it, Toast.LENGTH_LONG).show()
+            viewModel.noticeShown()
+        }
+    }
 
     HouseholdContent(
         state = state,
@@ -74,20 +82,25 @@ fun HouseholdScreen(viewModel: HouseholdViewModel) {
             }
             context.startActivity(Intent.createChooser(send, "Share invite code"))
         },
-        onAccept = viewModel::accept,
-        onDecline = viewModel::decline,
-        onJoin = { showJoin = true },
+        onAccept = { viewModel.accept(it) },
+        onDecline = { viewModel.decline(it) },
+        onJoin = viewModel::openJoin,
+        onCreate = viewModel::openCreate,
         onLeave = { confirmLeave = true }
     )
 
-    if (showJoin) {
+    if (state.joinDialogOpen) {
         JoinDialog(
             error = state.joinError,
-            onDismiss = {
-                showJoin = false
-                viewModel.clearJoinError()
-            },
-            onJoin = { code -> if (viewModel.join(code)) showJoin = false }
+            onDismiss = viewModel::closeJoin,
+            onJoin = { code -> viewModel.join(code) }
+        )
+    }
+    if (state.createDialogOpen) {
+        CreateHouseDialog(
+            error = state.joinError,
+            onDismiss = viewModel::closeJoin,
+            onCreate = { name -> viewModel.create(name) }
         )
     }
     if (confirmLeave) {
@@ -114,6 +127,7 @@ fun HouseholdContent(
     onAccept: (String) -> Unit,
     onDecline: (String) -> Unit,
     onJoin: () -> Unit,
+    onCreate: () -> Unit,
     onLeave: () -> Unit
 ) {
     Column(
@@ -129,7 +143,12 @@ fun HouseholdContent(
         val house = state.household
         if (house == null) {
             Text("You're not in a house yet. Ask a roommate for their invite code.", fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Muted)
-            PrimaryButton("Join a house", onClick = onJoin)
+            PrimaryButton("Join with an invite code", onClick = onJoin)
+            Text(
+                "Or start a new house",
+                fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = Blue,
+                modifier = Modifier.clickable(onClick = onCreate).padding(4.dp)
+            )
         } else {
             HouseDetails(house, state.roommates, onShareCode, onAccept, onDecline, onJoin, onLeave)
         }
@@ -266,6 +285,29 @@ private fun JoinDialog(error: String?, onDismiss: () -> Unit, onJoin: (String) -
     )
 }
 
+@Composable
+private fun CreateHouseDialog(error: String?, onDismiss: () -> Unit, onCreate: (String) -> Unit) {
+    var name by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Cream,
+        title = { Text("Start a house", fontFamily = Nunito, fontWeight = FontWeight.Black, color = Ink) },
+        text = {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text("House name") },
+                placeholder = { Text("Elm St. House") },
+                isError = error != null,
+                supportingText = if (error != null) { { Text(error) } } else null,
+                singleLine = true
+            )
+        },
+        confirmButton = { TextButton(onClick = { onCreate(name) }, enabled = name.isNotBlank()) { Text("Create") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
 @Preview(showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
 private fun HouseholdScreenPreview() {
@@ -273,7 +315,7 @@ private fun HouseholdScreenPreview() {
     FridgeAppTheme {
         HouseholdContent(
             state = HouseholdUiState(house, house.roommates.map { RoommateRow(it, 4) }),
-            onShareCode = {}, onAccept = {}, onDecline = {}, onJoin = {}, onLeave = {}
+            onShareCode = {}, onAccept = {}, onDecline = {}, onJoin = {}, onCreate = {}, onLeave = {}
         )
     }
 }

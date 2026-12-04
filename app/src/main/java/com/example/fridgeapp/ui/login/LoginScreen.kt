@@ -23,10 +23,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,18 +53,33 @@ import com.example.fridgeapp.ui.theme.FridgeAppTheme
 import com.example.fridgeapp.ui.theme.Ink
 import com.example.fridgeapp.ui.theme.Muted
 import com.example.fridgeapp.ui.theme.Nunito
+import com.example.fridgeapp.ui.theme.Rust
 import com.example.fridgeapp.ui.theme.White
 
+@Composable
+fun LoginScreen(viewModel: LoginViewModel, onLoggedIn: () -> Unit) {
+    val state by viewModel.uiState.collectAsState()
+    LoginContent(
+        state = state,
+        onUsernameChange = viewModel::onUsernameChange,
+        onPasswordChange = viewModel::onPasswordChange,
+        onSubmit = { viewModel.submit(onLoggedIn) },
+        onToggleMode = viewModel::toggleMode
+    )
+}
+
 /**
- * Login frame. There's no real auth yet: any username + password logs you in,
- * and "Create an account" just switches the button text.
+ * Login frame. Logs in through the backend (/api/login/ or /api/register/).
+ * With no server running it falls back to an offline demo with sample data.
  */
 @Composable
-fun LoginScreen(onLogIn: (username: String) -> Unit) {
-    var username by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var creating by remember { mutableStateOf(false) }
-
+fun LoginContent(
+    state: LoginUiState,
+    onUsernameChange: (String) -> Unit,
+    onPasswordChange: (String) -> Unit,
+    onSubmit: () -> Unit,
+    onToggleMode: () -> Unit
+) {
     Column(
         Modifier
             .fillMaxSize()
@@ -94,25 +107,32 @@ fun LoginScreen(onLogIn: (username: String) -> Unit) {
         }
 
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            LoginField("Username", username, { username = it }, R.drawable.ic_user, "cindy.y")
-            LoginField("Password", password, { password = it }, R.drawable.ic_lock, "••••••••", isPassword = true)
+            LoginField("Username", state.username, onUsernameChange, R.drawable.ic_user, "cindy.y")
+            LoginField("Password", state.password, onPasswordChange, R.drawable.ic_lock, "••••••••", isPassword = true)
+            if (state.error != null) {
+                Text(state.error, fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = Rust)
+            }
             Spacer(Modifier.height(8.dp))
             PrimaryButton(
-                text = if (creating) "Create account" else "Log in",
-                enabled = username.isNotBlank() && password.isNotBlank(),
-                onClick = { onLogIn(username) }
+                text = when {
+                    state.loading -> "One sec…"
+                    state.creatingAccount -> "Create account"
+                    else -> "Log in"
+                },
+                enabled = state.canSubmit,
+                onClick = onSubmit
             )
         }
 
         Text(
             buildAnnotatedString {
-                append(if (creating) "Have an account? " else "New here? ")
+                append(if (state.creatingAccount) "Have an account? " else "New here? ")
                 withStyle(SpanStyle(color = Blue, fontWeight = FontWeight.Black, textDecoration = TextDecoration.Underline)) {
-                    append(if (creating) "Log in" else "Create an account")
+                    append(if (state.creatingAccount) "Log in" else "Create an account")
                 }
             },
             fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Muted,
-            modifier = Modifier.clickable { creating = !creating }
+            modifier = Modifier.clickable(onClick = onToggleMode)
         )
     }
 }
@@ -154,5 +174,7 @@ private fun LoginField(
 @Preview(showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
 private fun LoginScreenPreview() {
-    FridgeAppTheme { LoginScreen(onLogIn = {}) }
+    FridgeAppTheme {
+        LoginContent(LoginUiState(), onUsernameChange = {}, onPasswordChange = {}, onSubmit = {}, onToggleMode = {})
+    }
 }

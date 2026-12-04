@@ -55,10 +55,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, onEditProfile: () -> Unit, onLo
         onEditProfile = onEditProfile,
         onNotifyExpiring = viewModel::setNotifyExpiring,
         onNotifyMessages = viewModel::setNotifyRoommateMessages,
-        onLogOut = {
-            viewModel.logOut()
-            onLoggedOut()
-        }
+        onLogOut = { viewModel.logOut(onDone = onLoggedOut) }
     )
 }
 

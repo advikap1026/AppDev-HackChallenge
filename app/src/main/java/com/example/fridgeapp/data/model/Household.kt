@@ -8,6 +8,7 @@ data class Roommate(
     val initial: String get() = name.firstOrNull()?.uppercase() ?: "?"
 }
 
+/** [joinRequests] use the join request's id as [Roommate.id], since that's what accept/decline need. */
 data class Household(
     val name: String,
     val inviteCode: String,
@@ -19,7 +20,8 @@ data class UserProfile(
     val name: String,
     val username: String,
     val notifyExpiring: Boolean = true,
-    val notifyRoommateMessages: Boolean = true
+    val notifyRoommateMessages: Boolean = true,
+    val id: String = ""
 ) {
     val firstName: String get() = name.substringBefore(' ')
     val initial: String get() = name.firstOrNull()?.uppercase() ?: "?"

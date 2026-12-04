@@ -23,7 +23,7 @@ import java.util.UUID
 class FridgeViewModel(
     private val repo: FoodRepository = ServiceLocator.foodRepository,
     private val users: UserRepository = ServiceLocator.userRepository,
-    household: HouseholdRepository = ServiceLocator.householdRepository
+    private val household: HouseholdRepository = ServiceLocator.householdRepository
 ) : ViewModel() {
 
     private data class Controls(
@@ -71,11 +71,10 @@ class FridgeViewModel(
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FridgeUiState())
 
-    init {
-        refresh()
+    fun refresh() = viewModelScope.launch {
+        household.refresh()
+        repo.refresh()
     }
-
-    fun refresh() = viewModelScope.launch { repo.refresh() }
 
     fun onFilterChange(filter: OwnershipFilter) { controls.value = controls.value.copy(filter = filter) }
     fun onSortChange(sort: SortOrder) { controls.value = controls.value.copy(sort = sort) }

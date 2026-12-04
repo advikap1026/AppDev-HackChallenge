@@ -12,7 +12,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.example.fridgeapp.data.ServiceLocator
 import com.example.fridgeapp.ui.add.AddItemScreen
 import com.example.fridgeapp.ui.components.AddFab
 import com.example.fridgeapp.ui.components.AppBottomBar
@@ -21,6 +20,7 @@ import com.example.fridgeapp.ui.fridge.FridgeViewModel
 import com.example.fridgeapp.ui.household.HouseholdScreen
 import com.example.fridgeapp.ui.household.HouseholdViewModel
 import com.example.fridgeapp.ui.login.LoginScreen
+import com.example.fridgeapp.ui.login.LoginViewModel
 import com.example.fridgeapp.ui.nudge.NudgeScreen
 import com.example.fridgeapp.ui.nudge.NudgeViewModel
 import com.example.fridgeapp.ui.settings.EditProfileScreen
@@ -60,8 +60,8 @@ fun AppNavHost() {
             modifier = Modifier.padding(padding)
         ) {
             composable(Screen.Login.route) {
-                LoginScreen(onLogIn = { username ->
-                    ServiceLocator.userRepository.logIn(username)
+                val vm: LoginViewModel = viewModel()
+                LoginScreen(vm, onLoggedIn = {
                     navController.navigate(Screen.Fridge.route) {
                         popUpTo(Screen.Login.route) { inclusive = true }
                     }
