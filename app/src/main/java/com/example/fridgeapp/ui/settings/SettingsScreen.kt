@@ -37,7 +37,6 @@ import com.example.fridgeapp.ui.components.InitialAvatar
 import com.example.fridgeapp.ui.components.SectionHeader
 import com.example.fridgeapp.ui.components.WhiteCard
 import com.example.fridgeapp.ui.components.softShadow
-import com.example.fridgeapp.ui.theme.Clay
 import com.example.fridgeapp.ui.theme.Cream
 import com.example.fridgeapp.ui.theme.FridgeAppTheme
 import com.example.fridgeapp.ui.theme.Ink
@@ -54,7 +53,6 @@ fun SettingsScreen(viewModel: SettingsViewModel, onEditProfile: () -> Unit, onLo
         user = user,
         onEditProfile = onEditProfile,
         onNotifyExpiring = viewModel::setNotifyExpiring,
-        onNotifyMessages = viewModel::setNotifyRoommateMessages,
         onLogOut = { viewModel.logOut(onDone = onLoggedOut) }
     )
 }
@@ -64,7 +62,6 @@ fun SettingsContent(
     user: UserProfile,
     onEditProfile: () -> Unit,
     onNotifyExpiring: (Boolean) -> Unit,
-    onNotifyMessages: (Boolean) -> Unit,
     onLogOut: () -> Unit
 ) {
     Column(
@@ -99,14 +96,6 @@ fun SettingsContent(
                     trailing = { HouseSwitch(user.notifyExpiring, onNotifyExpiring) }
                 )
             }
-            WhiteCard(Modifier.fillMaxWidth()) {
-                CardRow(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
-                    leading = { IconTile(R.drawable.ic_nav_bell, Clay, iconSize = 20.dp) },
-                    label = "Roommate Messages",
-                    trailing = { HouseSwitch(user.notifyRoommateMessages, onNotifyMessages) }
-                )
-            }
         }
 
         Text(
@@ -121,6 +110,6 @@ fun SettingsContent(
 @Composable
 private fun SettingsScreenPreview() {
     FridgeAppTheme {
-        SettingsContent(SampleData.me, onEditProfile = {}, onNotifyExpiring = {}, onNotifyMessages = {}, onLogOut = {})
+        SettingsContent(SampleData.me, onEditProfile = {}, onNotifyExpiring = {}, onLogOut = {})
     }
 }

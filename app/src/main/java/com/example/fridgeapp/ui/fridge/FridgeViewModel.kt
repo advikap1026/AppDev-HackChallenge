@@ -84,10 +84,6 @@ class FridgeViewModel(
     fun closeItem() { controls.value = controls.value.copy(selectedId = null) }
     fun messageShown() { controls.value = controls.value.copy(message = null) }
 
-    fun requestItem(item: FoodItem) {
-        controls.value = controls.value.copy(message = "Asked ${item.ownerName.substringBefore(' ')} for some ${item.name.lowercase()}")
-    }
-
     fun setShared(item: FoodItem, shared: Boolean) = viewModelScope.launch {
         repo.updateItem(item.copy(isShared = shared))
     }

@@ -16,7 +16,6 @@ class SettingsViewModel(
     val user: StateFlow<UserProfile> = users.user
 
     fun setNotifyExpiring(on: Boolean) = viewModelScope.launch { users.setNotifyExpiring(on) }
-    fun setNotifyRoommateMessages(on: Boolean) = viewModelScope.launch { users.setNotifyRoommateMessages(on) }
 
     fun rename(name: String) = viewModelScope.launch {
         if (name.isNotBlank() && name.trim() != user.value.name) users.rename(name.trim())
