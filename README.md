@@ -95,22 +95,3 @@ Item:
 | POST | `/api/shopping/` | `{"name", "store"}` | 201 entry |
 | POST | `/api/shopping/<id>/` | `{"checked": true}` | updated entry |
 | DELETE | `/api/shopping/<id>/` | none | deleted entry |
-
-## Project layout
-
-```
-src/           Flask backend: app.py (routes), db.py (models), seed.py, test_api.py
-app/src/main/java/com/example/fridgeapp/
-  data/        models, repositories, ApiClient, sample data
-  ui/fridge    Kitchen screen, item detail dialog, FridgeViewModel
-  ui/add       Add groceries
-  ui/nudge     Nudge the house
-  ui/household Invite code, join requests, roommates
-  ui/settings  Profile, notifications, edit profile
-  ui/login     Log in
-  ui/components Bottom bar, food card and other shared pieces
-  ui/theme     Colors and Nunito type from the Figma file
-```
-
-
-
