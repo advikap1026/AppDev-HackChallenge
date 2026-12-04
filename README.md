@@ -21,7 +21,6 @@ _Add emulator screenshots of: Log in, Kitchen, Item details, Nudge, Household, S
 - **MVVM:** each screen has a ViewModel (`FridgeViewModel`, `NudgeViewModel`, `HouseholdViewModel`, `SettingsViewModel`) that exposes a single `StateFlow` UI state built from repositories. The composables only render state and send events back.
 - **3+ fully working screens:** Kitchen (with item details and Add), Nudge, Household and Settings, connected by a bottom nav bar using Navigation Compose.
 - **Networking with our backend:** login, the kitchen, the household screen and settings all call the Flask API in `src/` through `ApiClient` (`NetworkFoodRepository`, `HouseholdRepository`, `UserRepository`). If the server can't be reached, the app keeps working with local sample data so it's still usable for demos.
-- **@Previews:** every screen and the main components have `@Preview` composables.
 
 
 ## Backend: how we meet the requirements
