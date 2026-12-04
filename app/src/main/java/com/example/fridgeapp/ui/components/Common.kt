@@ -78,7 +78,7 @@ fun SectionHeader(
     }
 }
 
-/** Big blue pill button ("Log in", "Send nudge", ...). */
+/** Big blue pill button ("Log in", "Put it away", ...). */
 @Composable
 fun PrimaryButton(
     text: String,
@@ -155,7 +155,7 @@ fun InitialAvatar(
     }
 }
 
-/** Round pastel tile holding an icon (nudge cards, settings rows). */
+/** Round pastel tile holding an icon (settings rows, share toggle). */
 @Composable
 fun IconTile(
     @DrawableRes icon: Int,

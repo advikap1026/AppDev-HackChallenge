@@ -12,7 +12,7 @@ object ApiConfig {
     private const val LOCAL_URL = "http://10.0.2.2:8000"
 
     /** The Google Cloud VM running the Docker image. Put its external IP here, e.g. "http://34.123.45.67". */
-    private const val DEPLOYED_URL = ""
+    private const val DEPLOYED_URL = "http://136.71.126.167"
 
     /** Uses the deployed server once DEPLOYED_URL is filled in, otherwise your laptop. */
     val BASE_URL: String = DEPLOYED_URL.ifBlank { LOCAL_URL }

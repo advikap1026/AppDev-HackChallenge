@@ -33,7 +33,6 @@ import com.example.fridgeapp.ui.theme.White
 
 enum class BottomTab(@param:DrawableRes val icon: Int, val label: String) {
     KITCHEN(R.drawable.ic_nav_home, "Kitchen"),
-    NUDGE(R.drawable.ic_nav_bell, "Nudge roommates"),
     HOUSEHOLD(R.drawable.ic_nav_people, "Household"),
     SETTINGS(R.drawable.ic_nav_settings, "Settings")
 }

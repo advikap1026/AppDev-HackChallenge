@@ -96,10 +96,10 @@ class FridgeViewModel(
         if (newName.isNotBlank()) repo.updateItem(item.copy(name = newName.trim()))
     }
 
-    /** "Ts expired" on the detail sheet: take it out of the kitchen. */
+    /** "Remove from kitchen" on the detail sheet: it was eaten, used up or tossed. */
     fun tossItem(item: FoodItem) = viewModelScope.launch {
         repo.deleteItem(item.id)
-        controls.value = controls.value.copy(selectedId = null, message = "${item.name} tossed")
+        controls.value = controls.value.copy(selectedId = null, message = "${item.name} removed")
     }
 
     fun addItem(

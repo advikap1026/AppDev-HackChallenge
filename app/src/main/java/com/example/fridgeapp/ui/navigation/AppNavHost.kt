@@ -21,8 +21,6 @@ import com.example.fridgeapp.ui.household.HouseholdScreen
 import com.example.fridgeapp.ui.household.HouseholdViewModel
 import com.example.fridgeapp.ui.login.LoginScreen
 import com.example.fridgeapp.ui.login.LoginViewModel
-import com.example.fridgeapp.ui.nudge.NudgeScreen
-import com.example.fridgeapp.ui.nudge.NudgeViewModel
 import com.example.fridgeapp.ui.settings.EditProfileScreen
 import com.example.fridgeapp.ui.settings.SettingsScreen
 import com.example.fridgeapp.ui.settings.SettingsViewModel
@@ -68,10 +66,6 @@ fun AppNavHost() {
                 })
             }
             composable(Screen.Fridge.route) { FridgeScreen(fridgeViewModel) }
-            composable(Screen.Nudge.route) {
-                val vm: NudgeViewModel = viewModel()
-                NudgeScreen(vm)
-            }
             composable(Screen.Household.route) {
                 val vm: HouseholdViewModel = viewModel()
                 HouseholdScreen(vm)

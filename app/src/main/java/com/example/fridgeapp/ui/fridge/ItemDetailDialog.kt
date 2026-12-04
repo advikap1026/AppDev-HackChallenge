@@ -148,7 +148,7 @@ fun ItemDetailCard(
         Spacer(Modifier.height(13.dp))
 
         if (isMine) {
-            PrimaryButton("Ts expired", onClick = onToss, icon = R.drawable.ic_send)
+            PrimaryButton("Remove from kitchen", onClick = onToss, icon = R.drawable.ic_check)
         } else {
             PrimaryButton("Ask for some", onClick = onRequest, icon = R.drawable.ic_send, enabled = item.isShared)
         }
