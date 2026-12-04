@@ -6,7 +6,8 @@ One app to organize your shared fridge anywhere on campus. It eliminates confusi
 
 ## Screenshots
 
-_Add emulator screenshots of: Log in, Kitchen, Item details, Nudge, Household, Settings._
+<img width="270" height="595" alt="image" src="https://github.com/user-attachments/assets/c3f31bde-3a32-4f5b-b0a4-6748ebcb9688" />
+
 
 ## Features
 
