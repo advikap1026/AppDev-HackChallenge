@@ -90,14 +90,13 @@ fun OwnerTag(name: String, avatarSize: Dp, fontSizeSp: Float, modifier: Modifier
 
 /**
  * Item card from the Figma "Container" component: photo, expiry, name, owner,
- * a "Request" pill for roommates' shared food and an edit pencil.
+ * a Shared/location pill and an edit pencil.
  */
 @Composable
 fun FoodCard(
     item: FoodItem,
     isMine: Boolean,
     onOpen: () -> Unit,
-    onRequest: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     WhiteCard(modifier = modifier.clickable(onClick = onOpen), radius = 18.dp) {
@@ -121,7 +120,6 @@ fun FoodCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 when {
-                    !isMine && item.isShared -> SmallPill("Request", Peach, Rust, onClick = onRequest)
                     item.isShared -> SmallPill("Shared", SageTint, SageInk)
                     else -> SmallPill(item.location.label, Sand, Ink)
                 }
@@ -154,7 +152,7 @@ private fun SmallPill(text: String, background: Color, textColor: Color, onClick
 private fun FoodCardPreview() {
     FridgeAppTheme {
         Box(Modifier.background(com.example.fridgeapp.ui.theme.Cream).padding(16.dp)) {
-            FoodCard(SampleData.items.first(), isMine = false, onOpen = {}, onRequest = {}, modifier = Modifier.width(151.dp))
+            FoodCard(SampleData.items.first(), isMine = false, onOpen = {}, modifier = Modifier.width(151.dp))
         }
     }
 }

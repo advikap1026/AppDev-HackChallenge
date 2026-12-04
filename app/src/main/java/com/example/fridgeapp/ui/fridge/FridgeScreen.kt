@@ -82,8 +82,7 @@ fun FridgeScreen(viewModel: FridgeViewModel) {
         onFilterChange = viewModel::onFilterChange,
         onSortChange = viewModel::onSortChange,
         onQueryChange = viewModel::onQueryChange,
-        onOpenItem = viewModel::openItem,
-        onRequest = viewModel::requestItem
+        onOpenItem = viewModel::openItem
     )
 
     state.selectedItem?.let { item ->
@@ -93,8 +92,7 @@ fun FridgeScreen(viewModel: FridgeViewModel) {
             onClose = viewModel::closeItem,
             onSharedChange = { viewModel.setShared(item, it) },
             onRename = { viewModel.rename(item, it) },
-            onToss = { viewModel.tossItem(item) },
-            onRequest = { viewModel.requestItem(item) }
+            onToss = { viewModel.tossItem(item) }
         )
     }
 }
@@ -105,8 +103,7 @@ fun FridgeContent(
     onFilterChange: (OwnershipFilter) -> Unit,
     onSortChange: (SortOrder) -> Unit,
     onQueryChange: (String) -> Unit,
-    onOpenItem: (FoodItem) -> Unit,
-    onRequest: (FoodItem) -> Unit
+    onOpenItem: (FoodItem) -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(Cream),
@@ -133,7 +130,6 @@ fun FridgeContent(
                             item = item,
                             isMine = state.isMine(item),
                             onOpen = { onOpenItem(item) },
-                            onRequest = { onRequest(item) },
                             modifier = Modifier.width(151.dp).padding(vertical = 4.dp)
                         )
                     }
@@ -177,7 +173,6 @@ fun FridgeContent(
                         item = item,
                         isMine = state.isMine(item),
                         onOpen = { onOpenItem(item) },
-                        onRequest = { onRequest(item) },
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -309,7 +304,7 @@ private fun FridgeScreenPreview() {
                 urgent = items.filter { it.daysLeft(LocalDate.now()) <= 3 },
                 allItems = items
             ),
-            onFilterChange = {}, onSortChange = {}, onQueryChange = {}, onOpenItem = {}, onRequest = {}
+            onFilterChange = {}, onSortChange = {}, onQueryChange = {}, onOpenItem = {}
         )
     }
 }

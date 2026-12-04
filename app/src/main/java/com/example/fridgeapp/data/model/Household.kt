@@ -20,7 +20,6 @@ data class UserProfile(
     val name: String,
     val username: String,
     val notifyExpiring: Boolean = true,
-    val notifyRoommateMessages: Boolean = true,
     val id: String = ""
 ) {
     val firstName: String get() = name.substringBefore(' ')

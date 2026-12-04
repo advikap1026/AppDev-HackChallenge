@@ -166,9 +166,8 @@ def register_routes(app):
             if not name:
                 return failure("name can't be empty")
             g.user.name = name
-        for flag in ("notify_expiring", "notify_roommate_messages"):
-            if flag in data:
-                setattr(g.user, flag, bool(data[flag]))
+        if "notify_expiring" in data:
+            g.user.notify_expiring = bool(data["notify_expiring"])
         db.session.commit()
         return success(g.user.serialize())
 

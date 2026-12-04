@@ -54,7 +54,6 @@ class User(db.Model):
     session_token = db.Column(db.String(64), unique=True, nullable=True, index=True)
 
     notify_expiring = db.Column(db.Boolean, nullable=False, default=True)
-    notify_roommate_messages = db.Column(db.Boolean, nullable=False, default=True)
 
     household_id = db.Column(db.Integer, db.ForeignKey("households.id"), nullable=True)
     household = db.relationship("Household", back_populates="members", foreign_keys=[household_id])
@@ -78,7 +77,6 @@ class User(db.Model):
         return {
             **self.serialize_public(),
             "notify_expiring": self.notify_expiring,
-            "notify_roommate_messages": self.notify_roommate_messages,
             "household_id": self.household_id,
         }
 

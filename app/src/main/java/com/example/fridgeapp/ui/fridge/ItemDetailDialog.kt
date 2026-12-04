@@ -69,11 +69,10 @@ fun ItemDetailDialog(
     onClose: () -> Unit,
     onSharedChange: (Boolean) -> Unit,
     onRename: (String) -> Unit,
-    onToss: () -> Unit,
-    onRequest: () -> Unit
+    onToss: () -> Unit
 ) {
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        ItemDetailCard(item, isMine, onClose, onSharedChange, onRename, onToss, onRequest)
+        ItemDetailCard(item, isMine, onClose, onSharedChange, onRename, onToss)
     }
 }
 
@@ -84,8 +83,7 @@ fun ItemDetailCard(
     onClose: () -> Unit,
     onSharedChange: (Boolean) -> Unit,
     onRename: (String) -> Unit,
-    onToss: () -> Unit,
-    onRequest: () -> Unit
+    onToss: () -> Unit
 ) {
     var renaming by remember { mutableStateOf(false) }
 
@@ -145,12 +143,9 @@ fun ItemDetailCard(
                 }
             )
         }
-        Spacer(Modifier.height(13.dp))
-
         if (isMine) {
+            Spacer(Modifier.height(13.dp))
             PrimaryButton("Remove from kitchen", onClick = onToss, icon = R.drawable.ic_check)
-        } else {
-            PrimaryButton("Ask for some", onClick = onRequest, icon = R.drawable.ic_send, enabled = item.isShared)
         }
     }
 
@@ -217,7 +212,7 @@ private fun ItemDetailPreview() {
             ItemDetailCard(
                 item = SampleData.items.first(),
                 isMine = true,
-                onClose = {}, onSharedChange = {}, onRename = {}, onToss = {}, onRequest = {}
+                onClose = {}, onSharedChange = {}, onRename = {}, onToss = {}
             )
         }
     }

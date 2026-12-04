@@ -73,9 +73,6 @@ class UserRepository(
     suspend fun setNotifyExpiring(on: Boolean) =
         save(JSONObject().put("notify_expiring", on)) { it.copy(notifyExpiring = on) }
 
-    suspend fun setNotifyRoommateMessages(on: Boolean) =
-        save(JSONObject().put("notify_roommate_messages", on)) { it.copy(notifyRoommateMessages = on) }
-
     /** Updates the screen right away, then saves to the server. */
     private suspend fun save(changes: JSONObject, local: (UserProfile) -> UserProfile) {
         _user.update(local)
@@ -89,8 +86,7 @@ class UserRepository(
         id = json.opt("id")?.toString().orEmpty(),
         name = json.optString("name"),
         username = json.optString("username"),
-        notifyExpiring = json.optBoolean("notify_expiring", true),
-        notifyRoommateMessages = json.optBoolean("notify_roommate_messages", true)
+        notifyExpiring = json.optBoolean("notify_expiring", true)
     )
 
     private companion object {
