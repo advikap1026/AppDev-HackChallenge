@@ -7,6 +7,7 @@ One app to organize your shared fridge anywhere on campus. It eliminates confusi
 ## Screenshots
 
 <img width="270" height="595" alt="image" src="https://github.com/user-attachments/assets/c3f31bde-3a32-4f5b-b0a4-6748ebcb9688" />
+<img width="265" height="589" alt="image" src="https://github.com/user-attachments/assets/2680baa7-fd59-4ab9-bbd5-e791e9c35777" />
 
 
 ## Features
