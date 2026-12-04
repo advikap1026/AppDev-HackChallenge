@@ -1,0 +1,10 @@
+.git
+.gradle
+.idea
+app
+gradle
+build
+licenses
+**/__pycache__
+**/*.db
+src/instance

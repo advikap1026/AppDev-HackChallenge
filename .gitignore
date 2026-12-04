@@ -13,3 +13,9 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Flask/SQLite
+src/instance/
+instance/
+*.db
+__pycache__/

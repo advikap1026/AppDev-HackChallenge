@@ -2,59 +2,122 @@ package com.example.fridgeapp.ui.fridge
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.fridgeapp.data.ServiceLocator
 import com.example.fridgeapp.data.model.FoodItem
+import com.example.fridgeapp.data.model.OwnershipFilter
+import com.example.fridgeapp.data.model.SortOrder
 import com.example.fridgeapp.data.model.StorageLocation
-import com.example.fridgeapp.data.repository.FakeFoodRepository
 import com.example.fridgeapp.data.repository.FoodRepository
-import kotlinx.coroutines.flow.*
+import com.example.fridgeapp.data.repository.HouseholdRepository
+import com.example.fridgeapp.data.repository.UserRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.util.UUID
 
+/** Kitchen screen (+ item detail sheet and add-item screen, which share its data). */
 class FridgeViewModel(
-    private val repo: FoodRepository = FakeFoodRepository()
+    private val repo: FoodRepository = ServiceLocator.foodRepository,
+    private val users: UserRepository = ServiceLocator.userRepository,
+    private val household: HouseholdRepository = ServiceLocator.householdRepository
 ) : ViewModel() {
 
-    private val selected = MutableStateFlow(StorageLocation.FRIDGE)
-    private val suggestion = MutableStateFlow<FoodItem?>(null)
+    private data class Controls(
+        val filter: OwnershipFilter = OwnershipFilter.ALL,
+        val sort: SortOrder = SortOrder.EXPIRY,
+        val query: String = "",
+        val selectedId: String? = null,
+        val message: String? = null
+    )
+
+    private val controls = MutableStateFlow(Controls())
 
     val uiState: StateFlow<FridgeUiState> =
-        combine(repo.items, selected, suggestion) { items, loc, sug ->
-            val inLocation = items.filter { it.location == loc }.sortedBy { it.expiresOn }
+        combine(repo.items, repo.isOnline, users.user, household.household, controls) { items, online, me, house, c ->
+            val mine = { item: FoodItem -> item.ownerName == me.name }
+            val visible = items
+                .filter {
+                    when (c.filter) {
+                        OwnershipFilter.ALL -> true
+                        OwnershipFilter.SHARED -> it.isShared
+                        OwnershipFilter.MINE -> mine(it)
+                        OwnershipFilter.OTHERS -> !mine(it)
+                    }
+                }
+                .filter { c.query.isBlank() || it.name.contains(c.query.trim(), ignoreCase = true) }
+                .let { list ->
+                    when (c.sort) {
+                        SortOrder.EXPIRY -> list.sortedBy { it.expiresOn }
+                        SortOrder.NAME -> list.sortedBy { it.name.lowercase() }
+                        SortOrder.NEWEST -> list.sortedByDescending { it.boughtOn }
+                    }
+                }
             FridgeUiState(
-                selectedLocation = loc,
-                expiringSoon = inLocation.filter { it.daysLeft() <= 3 },
-                otherItems = inLocation.filter { it.daysLeft() > 3 },
-                shoppingSuggestion = sug
+                houseName = house?.name ?: "No house yet",
+                firstName = me.firstName,
+                myName = me.name,
+                urgent = items.filter { it.daysLeft() <= 3 }.sortedBy { it.expiresOn },
+                allItems = visible,
+                filter = c.filter,
+                sort = c.sort,
+                query = c.query,
+                selectedItem = items.firstOrNull { it.id == c.selectedId },
+                isOnline = online,
+                message = c.message
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FridgeUiState())
 
-    fun onLocationSelected(location: StorageLocation) { selected.value = location }
-
-    fun toggleRunningLow(item: FoodItem) = viewModelScope.launch {
-        val updated = item.copy(isRunningLow = !item.isRunningLow)
-        repo.updateItem(updated)
-        if (updated.isRunningLow && !updated.onShoppingList) suggestion.value = updated
+    fun refresh() = viewModelScope.launch {
+        household.refresh()
+        repo.refresh()
     }
 
-    fun addToShoppingList(item: FoodItem) = viewModelScope.launch {
-        repo.updateItem(item.copy(onShoppingList = true))
-        suggestion.value = null
+    fun onFilterChange(filter: OwnershipFilter) { controls.value = controls.value.copy(filter = filter) }
+    fun onSortChange(sort: SortOrder) { controls.value = controls.value.copy(sort = sort) }
+    fun onQueryChange(query: String) { controls.value = controls.value.copy(query = query) }
+
+    fun openItem(item: FoodItem) { controls.value = controls.value.copy(selectedId = item.id) }
+    fun closeItem() { controls.value = controls.value.copy(selectedId = null) }
+    fun messageShown() { controls.value = controls.value.copy(message = null) }
+
+    fun requestItem(item: FoodItem) {
+        controls.value = controls.value.copy(message = "Asked ${item.ownerName.substringBefore(' ')} for some ${item.name.lowercase()}")
     }
 
-    fun dismissSuggestion() { suggestion.value = null }
+    fun setShared(item: FoodItem, shared: Boolean) = viewModelScope.launch {
+        repo.updateItem(item.copy(isShared = shared))
+    }
 
-    fun addItem(name: String, owner: String, daysUntilExpiry: Int, runningLow: Boolean) =
-        viewModelScope.launch {
-            repo.addItem(
-                FoodItem(
-                    id = UUID.randomUUID().toString(),
-                    name = name,
-                    location = selected.value,
-                    expiresOn = LocalDate.now().plusDays(daysUntilExpiry.toLong()),
-                    ownerName = owner,
-                    isRunningLow = runningLow
-                )
+    fun rename(item: FoodItem, newName: String) = viewModelScope.launch {
+        if (newName.isNotBlank()) repo.updateItem(item.copy(name = newName.trim()))
+    }
+
+    /** "Remove from kitchen" on the detail sheet: it was eaten, used up or tossed. */
+    fun tossItem(item: FoodItem) = viewModelScope.launch {
+        repo.deleteItem(item.id)
+        controls.value = controls.value.copy(selectedId = null, message = "${item.name} removed")
+    }
+
+    fun addItem(
+        name: String,
+        location: StorageLocation,
+        daysUntilExpiry: Int,
+        shared: Boolean
+    ) = viewModelScope.launch {
+        repo.addItem(
+            FoodItem(
+                id = UUID.randomUUID().toString(),
+                name = name.trim(),
+                location = location,
+                expiresOn = LocalDate.now().plusDays(daysUntilExpiry.toLong()),
+                ownerName = users.user.value.name,
+                boughtOn = LocalDate.now(),
+                isShared = shared
             )
-        }
+        )
+    }
 }

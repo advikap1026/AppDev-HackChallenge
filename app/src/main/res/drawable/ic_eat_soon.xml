@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Exported from the housemaid Figma file -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="28dp"
+    android:height="28dp"
+    android:viewportWidth="28"
+    android:viewportHeight="28">
+    <path
+        android:pathData="M23.9167 14C23.9167 19.4768 19.4768 23.9167 14 23.9167C8.52318 23.9167 4.08333 19.4768 4.08333 14C4.08333 8.52318 8.52318 4.08333 14 4.08333C19.4768 4.08333 23.9167 8.52318 23.9167 14Z"
+        android:strokeColor="#B4501E"
+        android:strokeWidth="2.1"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M14 8.75V14L17.5 16.3333"
+        android:strokeColor="#B4501E"
+        android:strokeWidth="2.1"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Exported from the housemaid Figma file -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="120dp"
+    android:viewportWidth="96"
+    android:viewportHeight="120">
+    <path
+        android:pathData="M70 4H26C17.1634 4 10 11.1634 10 20V98C10 106.837 17.1634 114 26 114H70C78.8366 114 86 106.837 86 98V20C86 11.1634 78.8366 4 70 4Z"
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#23395B"
+        android:strokeWidth="4" />
+    <path
+        android:pathData="M10 44H86"
+        android:strokeColor="#23395B"
+        android:strokeWidth="4" />
+    <path
+        android:pathData="M24 16V30M24 56V76"
+        android:strokeColor="#23395B"
+        android:strokeWidth="4"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M40 84C42.2091 84 44 82.2091 44 80C44 77.7909 42.2091 76 40 76C37.7909 76 36 77.7909 36 80C36 82.2091 37.7909 84 40 84Z"
+        android:fillColor="#23395B" />
+    <path
+        android:pathData="M62 84C64.2091 84 66 82.2091 66 80C66 77.7909 64.2091 76 62 76C59.7909 76 58 77.7909 58 80C58 82.2091 59.7909 84 62 84Z"
+        android:fillColor="#23395B" />
+    <path
+        android:pathData="M44 92C48 96 54 96 58 92"
+        android:strokeColor="#23395B"
+        android:strokeWidth="4"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M33 94.5C35.4853 94.5 37.5 92.4853 37.5 90C37.5 87.5147 35.4853 85.5 33 85.5C30.5147 85.5 28.5 87.5147 28.5 90C28.5 92.4853 30.5147 94.5 33 94.5Z"
+        android:fillColor="#F5C4B8" />
+    <path
+        android:pathData="M69 94.5C71.4853 94.5 73.5 92.4853 73.5 90C73.5 87.5147 71.4853 85.5 69 85.5C66.5147 85.5 64.5 87.5147 64.5 90C64.5 92.4853 66.5147 94.5 69 94.5Z"
+        android:fillColor="#F5C4B8" />
+    <path
+        android:pathData="M68 28C71.3137 28 74 25.3137 74 22C74 18.6863 71.3137 16 68 16C64.6863 16 62 18.6863 62 22C62 25.3137 64.6863 28 68 28Z"
+        android:fillColor="#9CC096" />
+    <path
+        android:pathData="M56 30C58.2091 30 60 28.2091 60 26C60 23.7909 58.2091 22 56 22C53.7909 22 52 23.7909 52 26C52 28.2091 53.7909 30 56 30Z"
+        android:fillColor="#E9B44C" />
+</vector>
