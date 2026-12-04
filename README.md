@@ -27,7 +27,6 @@ _Add emulator screenshots of: Log in, Kitchen, Item details, Nudge, Household, S
 
 - **Routes:** 20 routes, including GET, POST and DELETE 
 - **Tables:** `users`, `households`, `items`, `join_requests`, `shopping_list`. A household has many users, items, join requests and shopping-list entries; a user owns many items. These are all one-to-many relationships. 
-- **Auth:** passwords are hashed; logging in returns a token the app sends as `Authorization: Bearer <token>`.
 
 ## API specification
 
