@@ -1,0 +1,12 @@
+services:
+  backend:
+    image: ${DOCKERHUB_USERNAME:-yourname}/housemaid-backend:latest
+    build: .
+    ports:
+      - "80:8000"
+    volumes:
+      - housemaid-data:/app/src/data
+    restart: unless-stopped
+
+volumes:
+  housemaid-data:

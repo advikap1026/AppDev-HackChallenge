@@ -35,6 +35,27 @@ python src/test_api.py  # checks every route against a separate test database
 
 The Android emulator reaches your laptop at `http://10.0.2.2:8000` (set in `data/network/ApiClient.kt`). Demo accounts from `seed.py`: `cindy.y`, `mayac`, `jpark` and `samr`, all with password `password`. If no server is running, the app still opens with sample data (offline demo).
 
+## Deploying the backend (Docker + Google Cloud)
+
+The backend ships as a Docker image (`Dockerfile`, `docker-compose.yml`). The first time the container starts it fills in the demo house; the database lives in a Docker volume so it survives restarts.
+
+1. **Build and push the image** (on your laptop, Docker Desktop running). Macs with Apple chips must build for `linux/amd64`, or the image won't run on Google Cloud:
+   ```
+   docker login
+   docker buildx build --platform linux/amd64 -t YOUR_DOCKERHUB_USERNAME/housemaid-backend:latest --push .
+   ```
+2. **Create a VM** in Google Cloud Console → Compute Engine → VM instances → Create instance (e2-small is plenty). Under Firewall, tick **Allow HTTP traffic**.
+3. **On the VM** (click SSH), install Docker and copy over `docker-compose.yml`, then:
+   ```
+   sudo apt-get update && sudo apt-get install -y docker.io docker-compose-v2
+   export DOCKERHUB_USERNAME=YOUR_DOCKERHUB_USERNAME
+   sudo -E docker compose pull && sudo -E docker compose up -d
+   ```
+4. **Check it:** open `http://VM_EXTERNAL_IP/` in a browser and you should see `{"app": "housemaid", "status": "ok"}`.
+5. **Point the app at it:** set `BASE_URL` in `app/src/main/java/com/example/fridgeapp/data/network/ApiClient.kt` to `http://VM_EXTERNAL_IP` and rebuild.
+
+To update after code changes: rebuild and push the image (step 1), then on the VM run `sudo -E docker compose pull && sudo -E docker compose up -d`.
+
 ## Backend: how we meet the requirements
 
 - **Routes:** 20 routes, including GET, POST and DELETE (spec below).

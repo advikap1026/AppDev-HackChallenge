@@ -8,11 +8,14 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 object ApiConfig {
-    /**
-     * Where the Flask backend runs. 10.0.2.2 is the host computer as seen from the Android emulator,
-     * so `python src/app.py` on your laptop is reachable at this address. Swap in the deployed URL later.
-     */
-    const val BASE_URL = "http://10.0.2.2:8000"
+    /** Your laptop, as seen from the Android emulator (for `python src/app.py`). */
+    private const val LOCAL_URL = "http://10.0.2.2:8000"
+
+    /** The Google Cloud VM running the Docker image. Put its external IP here, e.g. "http://34.123.45.67". */
+    private const val DEPLOYED_URL = ""
+
+    /** Uses the deployed server once DEPLOYED_URL is filled in, otherwise your laptop. */
+    val BASE_URL: String = DEPLOYED_URL.ifBlank { LOCAL_URL }
 }
 
 /** The server answered, but with an error (wrong password, not allowed, ...). */
