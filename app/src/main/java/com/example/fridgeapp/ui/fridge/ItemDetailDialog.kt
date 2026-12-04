@@ -41,12 +41,9 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.fridgeapp.R
 import com.example.fridgeapp.data.SampleData
 import com.example.fridgeapp.data.model.FoodItem
-import com.example.fridgeapp.ui.components.CardRow
 import com.example.fridgeapp.ui.components.FoodPhoto
-import com.example.fridgeapp.ui.components.HouseSwitch
-import com.example.fridgeapp.ui.components.IconTile
 import com.example.fridgeapp.ui.components.OwnerTag
-import com.example.fridgeapp.ui.components.PrimaryButton
+import com.example.fridgeapp.ui.components.SharePill
 import com.example.fridgeapp.ui.components.WhiteCard
 import com.example.fridgeapp.ui.theme.Cream
 import com.example.fridgeapp.ui.theme.FridgeAppTheme
@@ -55,7 +52,6 @@ import com.example.fridgeapp.ui.theme.Muted
 import com.example.fridgeapp.ui.theme.Nunito
 import com.example.fridgeapp.ui.theme.Rust
 import com.example.fridgeapp.ui.theme.Sage
-import com.example.fridgeapp.ui.theme.SageTint
 import com.example.fridgeapp.ui.theme.Sand
 import java.time.format.DateTimeFormatter
 
@@ -69,10 +65,11 @@ fun ItemDetailDialog(
     onClose: () -> Unit,
     onSharedChange: (Boolean) -> Unit,
     onRename: (String) -> Unit,
-    onToss: () -> Unit
+    onToss: () -> Unit,
+    onAddToGrocery: () -> Unit
 ) {
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        ItemDetailCard(item, isMine, onClose, onSharedChange, onRename, onToss)
+        ItemDetailCard(item, isMine, onClose, onSharedChange, onRename, onToss, onAddToGrocery)
     }
 }
 
@@ -83,7 +80,8 @@ fun ItemDetailCard(
     onClose: () -> Unit,
     onSharedChange: (Boolean) -> Unit,
     onRename: (String) -> Unit,
-    onToss: () -> Unit
+    onToss: () -> Unit,
+    onAddToGrocery: () -> Unit
 ) {
     var renaming by remember { mutableStateOf(false) }
 
@@ -101,7 +99,7 @@ fun ItemDetailCard(
                 Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onClose),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(painterResource(R.drawable.ic_close), contentDescription = "Close", tint = Ink, modifier = Modifier.size(20.dp))
+                Icon(painterResource(R.drawable.ic_close_dialog), contentDescription = "Close", tint = Ink, modifier = Modifier.size(20.dp))
             }
         }
 
@@ -125,27 +123,33 @@ fun ItemDetailCard(
             }
         }
         OwnerTag(if (isMine) "You" else item.ownerName, avatarSize = 21.dp, fontSizeSp = 13f, modifier = Modifier.padding(horizontal = 5.dp))
+        Spacer(Modifier.height(8.dp))
+        // Your own items: tap the pill to switch between Shared and Personal
+        SharePill(
+            shared = item.isShared,
+            large = true,
+            modifier = Modifier.padding(horizontal = 5.dp),
+            onClick = if (isMine) ({ onSharedChange(!item.isShared) }) else null
+        )
         Spacer(Modifier.height(14.dp))
 
         ExpiryCard(item)
         Spacer(Modifier.height(13.dp))
 
-        WhiteCard {
-            CardRow(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
-                leading = { IconTile(R.drawable.ic_house_small, SageTint) },
-                label = if (isMine) "Share with house" else "Shared with house",
-                sublabel = if (isMine) {
-                    if (item.isShared) "Roommates can take some" else "Only you"
-                } else null,
-                trailing = {
-                    if (isMine) HouseSwitch(item.isShared, onSharedChange)
-                }
+        WhiteCard(Modifier.fillMaxWidth().clickable(onClick = onAddToGrocery)) {
+            Text(
+                if (item.onShoppingList) "On the Grocery List" else "Add to Grocery List",
+                fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Muted,
+                modifier = Modifier.padding(16.dp)
             )
         }
         if (isMine) {
             Spacer(Modifier.height(13.dp))
-            PrimaryButton("Remove from kitchen", onClick = onToss, icon = R.drawable.ic_check)
+            Text(
+                "Remove from kitchen",
+                fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = Rust,
+                modifier = Modifier.padding(horizontal = 8.dp).clickable(onClick = onToss)
+            )
         }
     }
 
@@ -212,7 +216,7 @@ private fun ItemDetailPreview() {
             ItemDetailCard(
                 item = SampleData.items.first(),
                 isMine = true,
-                onClose = {}, onSharedChange = {}, onRename = {}, onToss = {}
+                onClose = {}, onSharedChange = {}, onRename = {}, onToss = {}, onAddToGrocery = {}
             )
         }
     }

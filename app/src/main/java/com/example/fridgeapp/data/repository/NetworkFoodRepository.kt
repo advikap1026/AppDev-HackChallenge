@@ -51,13 +51,13 @@ class NetworkFoodRepository(
             }
     }
 
-    override suspend fun addItem(item: FoodItem) {
+    override suspend fun addItem(item: FoodItem, photoJpeg: ByteArray?) {
         _items.update { it + item }
-        runCatching { FoodJson.fromJson(JSONObject(api.post("/api/items/", FoodJson.toJson(item)))) }
+        runCatching { FoodJson.fromJson(JSONObject(api.post("/api/items/", FoodJson.toJson(item, photoJpeg)))) }
             .onSuccess { saved ->
                 // Swap our temporary id for the one the database assigned
                 if (saved.id.isNotBlank()) {
-                    _items.update { list -> list.map { if (it.id == item.id) item.copy(id = saved.id) else it } }
+                    _items.update { list -> list.map { if (it.id == item.id) item.copy(id = saved.id, photoUrl = saved.photoUrl) else it } }
                 }
             }
             .onFailure { Log.w(TAG, "Couldn't save ${item.name}", it) }

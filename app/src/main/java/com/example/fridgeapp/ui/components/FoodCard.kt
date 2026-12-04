@@ -46,7 +46,6 @@ import com.example.fridgeapp.ui.theme.Peach
 import com.example.fridgeapp.ui.theme.Rust
 import com.example.fridgeapp.ui.theme.SageInk
 import com.example.fridgeapp.ui.theme.SageTint
-import com.example.fridgeapp.ui.theme.Sand
 
 private val photoTints = listOf(
     Butter to ButterInk,
@@ -61,21 +60,26 @@ private val photoTints = listOf(
 fun FoodPhoto(item: FoodItem, height: Dp, modifier: Modifier = Modifier, initialSize: Int = 34) {
     val shape = RoundedCornerShape(18.dp)
     val box = modifier.fillMaxWidth().height(height).clip(shape)
-    if (item.photoRes != null) {
-        Image(
+    when {
+        item.photoRes != null -> Image(
             painter = painterResource(item.photoRes),
             contentDescription = item.name,
             contentScale = ContentScale.Crop,
             modifier = box
         )
-    } else {
-        val (bg, fg) = photoTints[(item.name.hashCode() and Int.MAX_VALUE) % photoTints.size]
-        Box(box.background(bg), contentAlignment = Alignment.Center) {
-            Text(
-                item.name.firstOrNull()?.uppercase() ?: "?",
-                fontFamily = Nunito, fontWeight = FontWeight.Black, fontSize = initialSize.sp, color = fg
-            )
-        }
+        item.photoUrl != null -> RemoteImage(item.photoUrl, item.name, box) { InitialTile(item, box, initialSize) }
+        else -> InitialTile(item, box, initialSize)
+    }
+}
+
+@Composable
+private fun InitialTile(item: FoodItem, modifier: Modifier, initialSize: Int) {
+    val (bg, fg) = photoTints[(item.name.hashCode() and Int.MAX_VALUE) % photoTints.size]
+    Box(modifier.background(bg), contentAlignment = Alignment.Center) {
+        Text(
+            item.name.firstOrNull()?.uppercase() ?: "?",
+            fontFamily = Nunito, fontWeight = FontWeight.Black, fontSize = initialSize.sp, color = fg
+        )
     }
 }
 
@@ -119,10 +123,7 @@ fun FoodCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                when {
-                    item.isShared -> SmallPill("Shared", SageTint, SageInk)
-                    else -> SmallPill(item.location.label, Sand, Ink)
-                }
+                SharePill(item.isShared)
                 Icon(
                     painterResource(R.drawable.ic_edit_small),
                     contentDescription = "Edit ${item.name}",
@@ -134,16 +135,30 @@ fun FoodCard(
     }
 }
 
+/** Green "Shared" or peach "Personal" tag. Tappable when [onClick] is set (your own items). */
 @Composable
-private fun SmallPill(text: String, background: Color, textColor: Color, onClick: (() -> Unit)? = null) {
+fun SharePill(shared: Boolean, modifier: Modifier = Modifier, large: Boolean = false, onClick: (() -> Unit)? = null) {
+    if (shared) SmallPill("Shared", SageTint, SageInk, modifier, large, onClick)
+    else SmallPill("Personal", Peach, Rust, modifier, large, onClick)
+}
+
+@Composable
+private fun SmallPill(
+    text: String,
+    background: Color,
+    textColor: Color,
+    modifier: Modifier = Modifier,
+    large: Boolean = false,
+    onClick: (() -> Unit)? = null
+) {
     Box(
-        Modifier
+        modifier
             .clip(RoundedCornerShape(8.dp))
             .background(background)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 7.dp, vertical = 2.dp)
+            .padding(horizontal = if (large) 9.dp else 7.dp, vertical = if (large) 3.dp else 2.dp)
     ) {
-        Text(text, fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 10.sp, color = textColor)
+        Text(text, fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = if (large) 12.sp else 10.sp, color = textColor)
     }
 }
 

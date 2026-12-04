@@ -15,7 +15,7 @@ class FakeFoodRepository(seed: List<FoodItem> = SampleData.items) : FoodReposito
 
     override suspend fun refresh() = Unit
 
-    override suspend fun addItem(item: FoodItem) {
+    override suspend fun addItem(item: FoodItem, photoJpeg: ByteArray?) {
         _items.update { it + item }
     }
 

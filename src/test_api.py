@@ -40,10 +40,21 @@ reqid = call('get','/api/households/me/',t)[1]['household']['join_requests'][0][
 code, d = call('delete', f'/api/households/requests/{reqid}/', t); ok(not d['household']['join_requests'], 'decline request')
 code, d = call('post', '/api/households/', lt, json={'name':'Lee Pad'}); ok(code==201 and len(d['household']['invite_code'])==7, 'create household')
 code, d = call('post', '/api/users/me/', t, json={'name':'Cindy Y','notify_expiring':False}); ok(d['name']=='Cindy Y' and d['notify_expiring'] is False, 'update profile')
-code, d = call('get', '/api/shopping/', t); ok(len(d['items'])==2, 'shopping list')
-code, d = call('post', '/api/shopping/', t, json={'name':'Rice'}); ok(code==201, 'add shopping'); sid=d['id']
-code, d = call('post', f'/api/shopping/{sid}/', t, json={'checked':True}); ok(d['checked'], 'check off')
+code, d = call('get', '/api/shopping/', t); ok(len(d['items'])==4 and d['items'][-1]['checked_by']['name']=='Maya Chen', 'shopping list')
+code, d = call('post', '/api/shopping/', t, json={'name':'Rice','note':'Running low'}); ok(code==201 and d['note']=='Running low', 'add shopping'); sid=d['id']
+code, d = call('post', f'/api/shopping/{sid}/', t, json={'checked':True}); ok(d['checked'] and d['checked_by']['username']=='cindy.y', 'check off')
 code, d = call('delete', f'/api/shopping/{sid}/', t); ok(code==200, 'remove shopping')
+import base64 as _b64
+png = _b64.b64encode(b'\x89PNG\r\n\x1a\n' + b'0'*20).decode()
+code, d = call('post', '/api/items/', t, json={'name':'Photo Milk','photo_base64':png}); ok(code==201 and d['photo_url'].startswith('/uploads/'), 'create item with photo')
+code2 = c.get(d['photo_url']).status_code; ok(code2==200, 'photo is served')
+code, d = call('post', '/api/items/', t, json={'name':'Bad','photo_base64':'aGVsbG8='}); ok(code==400, 'non-image photo rejected')
+code, d = call('get', '/api/households/preview/?invite_code=a3d-123', lt); ok(code==200 and d['household']['name']=='Elm St. House' and len(d['household']['members'])>=3, 'preview house by code')
+code, d = call('get', '/api/households/preview/?invite_code=NOP-000', lt); ok(code==404, 'preview bad code')
+code, d = call('post', '/api/users/me/', lt, json={'username':'cindy.y'}); ok(code==409, 'username taken')
+code, d = call('post', '/api/users/me/', lt, json={'username':'@LeeK','email':'lee@example.com','password':'newpass'}); ok(d['username']=='leek' and d['email']=='lee@example.com', 'update username + email')
+code, d = call('post', '/api/login/', json={'username':'leek','password':'newpass'}); ok(code==200, 'login with new password'); lt=d['token']
+code, d = call('post', '/api/users/me/', lt, json={'email':'not-an-email'}); ok(code==400, 'bad email rejected')
 code, d = call('post', '/api/households/leave/', t); ok(d['household'] is None, 'leave house')
 code, d = call('post', '/api/logout/', t); code, d = call('get','/api/users/me/', t); ok(code==401, 'logout invalidates token')
 print('ALL PASSED')

@@ -1,5 +1,6 @@
 package com.example.fridgeapp.data.network
 
+import android.util.Base64
 import com.example.fridgeapp.data.model.FoodItem
 import com.example.fridgeapp.data.model.StorageLocation
 import org.json.JSONArray
@@ -13,7 +14,7 @@ import java.time.LocalDate
  */
 object FoodJson {
 
-    fun toJson(item: FoodItem): JSONObject = JSONObject().apply {
+    fun toJson(item: FoodItem, photoJpeg: ByteArray? = null): JSONObject = JSONObject().apply {
         put("name", item.name)
         put("location", item.location.apiValue)
         put("expiration_date", item.expiresOn.toString())
@@ -23,6 +24,7 @@ object FoodJson {
         put("running_low", item.isRunningLow)
         put("on_shopping_list", item.onShoppingList)
         item.photoUrl?.let { put("photo_url", it) }
+        photoJpeg?.let { put("photo_base64", Base64.encodeToString(it, Base64.NO_WRAP)) }
     }
 
     fun fromJson(json: JSONObject): FoodItem = FoodItem(

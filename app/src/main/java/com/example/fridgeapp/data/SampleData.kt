@@ -4,6 +4,7 @@ import com.example.fridgeapp.R
 import com.example.fridgeapp.data.model.FoodItem
 import com.example.fridgeapp.data.model.Household
 import com.example.fridgeapp.data.model.Roommate
+import com.example.fridgeapp.data.model.ShoppingEntry
 import com.example.fridgeapp.data.model.StorageLocation.FREEZER
 import com.example.fridgeapp.data.model.StorageLocation.FRIDGE
 import com.example.fridgeapp.data.model.StorageLocation.PANTRY
@@ -14,16 +15,23 @@ import java.time.LocalDate
 object SampleData {
     private val today = LocalDate.now()
 
-    val me = UserProfile(name = "Cindy Yang", username = "cindy.y")
+    val me = UserProfile(name = "Cindy Yang", username = "cindy.y", email = "cindyy@example.com")
 
     val household = Household(
         name = "Elm St. House",
         inviteCode = "A3D-123",
         roommates = listOf(
-            Roommate("u2", "Maya Chen", "mayac"),
-            Roommate("u3", "Jordan Park", "jpark")
+            Roommate("u2", "Maya Chen", "mayac", itemCount = 3),
+            Roommate("u3", "Jordan Park", "jpark", itemCount = 2)
         ),
         joinRequests = listOf(Roommate("u4", "Sam Rivera", "samr"))
+    )
+
+    val shopping = listOf(
+        ShoppingEntry("s1", "Milk", "Ran out today", checked = false, addedBy = "Maya Chen"),
+        ShoppingEntry("s2", "Bread", "Shared · running low", checked = false, addedBy = "Jordan Park"),
+        ShoppingEntry("s3", "Trash bags", null, checked = false, addedBy = "Cindy Yang"),
+        ShoppingEntry("s4", "Apples", null, checked = true, addedBy = "Cindy Yang", checkedBy = "Maya Chen")
     )
 
     val items = listOf(

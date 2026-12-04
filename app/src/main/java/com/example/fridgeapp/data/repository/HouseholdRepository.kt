@@ -2,6 +2,7 @@ package com.example.fridgeapp.data.repository
 
 import android.util.Log
 import com.example.fridgeapp.data.SampleData
+import com.example.fridgeapp.data.model.HousePreview
 import com.example.fridgeapp.data.model.Household
 import com.example.fridgeapp.data.model.Roommate
 import com.example.fridgeapp.data.network.ApiClient
@@ -84,6 +85,26 @@ class HouseholdRepository(
         }
     }
 
+    /** Looks up a house by invite code for the "Is this your home?" dialog. */
+    suspend fun preview(code: String): PreviewResult {
+        val clean = code.trim().uppercase()
+        if (!Regex("[A-Z0-9]{3}-[0-9]{3}").matches(clean)) return PreviewResult.Error("Codes look like A3D-123")
+        if (!online) {
+            val demo = SampleData.household
+            return PreviewResult.Found(HousePreview(demo.name, clean, listOf(SampleData.me.name) + demo.roommates.map { it.name }))
+        }
+        return try {
+            val house = JSONObject(api.get("/api/households/preview/?invite_code=$clean")).getJSONObject("household")
+            val members = house.optJSONArray("members")
+            val names = (0 until (members?.length() ?: 0)).map { members!!.getJSONObject(it).optString("name") }
+            PreviewResult.Found(HousePreview(house.optString("name"), house.optString("invite_code"), names))
+        } catch (e: ApiException) {
+            PreviewResult.Error(e.message ?: "No house uses that code")
+        } catch (e: Exception) {
+            PreviewResult.Error("Can't reach the server right now")
+        }
+    }
+
     suspend fun joinHouse(code: String): JoinResult {
         val clean = code.trim().uppercase()
         if (!Regex("[A-Z0-9]{3}-[0-9]{3}").matches(clean)) return JoinResult.Error("Codes look like A3D-123")
@@ -124,7 +145,7 @@ class HouseholdRepository(
         for (i in 0 until (members?.length() ?: 0)) {
             val member = members!!.getJSONObject(i)
             val id = member.opt("id").toString()
-            if (id != myId) roommates += Roommate(id, member.optString("name"), member.optString("username"))
+            if (id != myId) roommates += Roommate(id, member.optString("name"), member.optString("username"), member.optInt("item_count"))
         }
         val joinRequests = mutableListOf<Roommate>()
         for (i in 0 until (requests?.length() ?: 0)) {
@@ -138,6 +159,11 @@ class HouseholdRepository(
             roommates = roommates,
             joinRequests = joinRequests
         )
+    }
+
+    sealed class PreviewResult {
+        data class Found(val house: HousePreview) : PreviewResult()
+        data class Error(val message: String) : PreviewResult()
     }
 
     sealed class JoinResult {

@@ -3,7 +3,8 @@ package com.example.fridgeapp.data.model
 data class Roommate(
     val id: String,
     val name: String,
-    val username: String
+    val username: String,
+    val itemCount: Int = 0
 ) {
     val initial: String get() = name.firstOrNull()?.uppercase() ?: "?"
 }
@@ -20,11 +21,29 @@ data class UserProfile(
     val name: String,
     val username: String,
     val notifyExpiring: Boolean = true,
-    val id: String = ""
+    val id: String = "",
+    val email: String = ""
 ) {
     val firstName: String get() = name.substringBefore(' ')
     val initial: String get() = name.firstOrNull()?.uppercase() ?: "?"
 }
+
+/** What "Is this your home?" shows before asking to join with an invite code. */
+data class HousePreview(
+    val name: String,
+    val inviteCode: String,
+    val memberNames: List<String>
+)
+
+/** One line on the shared shopping list. */
+data class ShoppingEntry(
+    val id: String,
+    val name: String,
+    val note: String?,            // e.g. "Ran out today"
+    val checked: Boolean,
+    val addedBy: String,          // roommate's name
+    val checkedBy: String? = null
+)
 
 /** Which items the kitchen grid shows (the "Shared" dropdown in the design). */
 enum class OwnershipFilter(val label: String) {
