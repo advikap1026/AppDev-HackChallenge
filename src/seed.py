@@ -21,7 +21,7 @@ def seed():
         db.session.add(house)
 
         def make_user(name, username, household=house):
-            user = User(name=name, username=username, household=household)
+            user = User(name=name, username=username, household=household, email=f"{username.replace('.', '')}@example.com")
             user.set_password(DEMO_PASSWORD)
             db.session.add(user)
             return user
@@ -49,8 +49,10 @@ def seed():
         item("Frozen Dumplings", cindy, "freezer", 60, 10)
         item("Cheddar", maya, "fridge", 9, 5)
 
+        db.session.add(ShoppingListItem(name="Apples", household=house, added_by=maya, checked=True, checked_by=maya))
         db.session.add(ShoppingListItem(name="Trash bags", store="Target", household=house, added_by=jordan))
-        db.session.add(ShoppingListItem(name="Milk", household=house, added_by=cindy))
+        db.session.add(ShoppingListItem(name="Bread", note="Shared · running low", household=house, added_by=maya))
+        db.session.add(ShoppingListItem(name="Milk", note="Ran out today", household=house, added_by=cindy))
         db.session.commit()
         print("Seeded Elm St. House (invite code A3D-123).")
         print(f"Log in as cindy.y, mayac, jpark or samr with password '{DEMO_PASSWORD}'.")

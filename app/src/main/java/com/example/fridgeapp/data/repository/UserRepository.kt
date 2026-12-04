@@ -68,10 +68,36 @@ class UserRepository(
         _isLoggedIn.value = false
     }
 
-    suspend fun rename(name: String) = save(JSONObject().put("name", name)) { it.copy(name = name) }
-
     suspend fun setNotifyExpiring(on: Boolean) =
         save(JSONObject().put("notify_expiring", on)) { it.copy(notifyExpiring = on) }
+
+    /**
+     * Saves the Edit Profile screen. A blank [password] keeps the current one.
+     * Returns an error message to show, or null when saved.
+     */
+    suspend fun updateProfile(name: String, username: String, email: String, password: String): String? {
+        val cleanName = name.trim()
+        val handle = username.trim().removePrefix("@").lowercase()
+        val cleanEmail = email.trim()
+        if (cleanName.isEmpty()) return "Name can't be empty"
+        if (handle.isEmpty()) return "Username can't be empty"
+        if (cleanEmail.isNotEmpty() && !android.util.Patterns.EMAIL_ADDRESS.matcher(cleanEmail).matches()) return "That email doesn't look right"
+        if (password.isNotEmpty() && password.length < 4) return "Password needs at least 4 characters"
+        if (!_isOnline.value) {
+            _user.update { it.copy(name = cleanName, username = handle, email = cleanEmail) }
+            return null
+        }
+        val changes = JSONObject().put("name", cleanName).put("username", handle).put("email", cleanEmail)
+        if (password.isNotEmpty()) changes.put("password", password)
+        return try {
+            _user.value = parseUser(JSONObject(api.post("/api/users/me/", changes)))
+            null
+        } catch (e: ApiException) {
+            e.message ?: "Couldn't save"
+        } catch (e: Exception) {
+            "Can't reach the server right now"
+        }
+    }
 
     /** Updates the screen right away, then saves to the server. */
     private suspend fun save(changes: JSONObject, local: (UserProfile) -> UserProfile) {
@@ -86,7 +112,8 @@ class UserRepository(
         id = json.opt("id")?.toString().orEmpty(),
         name = json.optString("name"),
         username = json.optString("username"),
-        notifyExpiring = json.optBoolean("notify_expiring", true)
+        notifyExpiring = json.optBoolean("notify_expiring", true),
+        email = if (json.isNull("email")) "" else json.optString("email")
     )
 
     private companion object {

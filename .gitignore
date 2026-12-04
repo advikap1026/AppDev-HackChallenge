@@ -19,3 +19,4 @@ src/instance/
 instance/
 *.db
 __pycache__/
+src/uploads/

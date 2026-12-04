@@ -10,7 +10,8 @@ interface FoodRepository {
     val isOnline: StateFlow<Boolean>
 
     suspend fun refresh()
-    suspend fun addItem(item: FoodItem)
+    /** [photoJpeg] is the picked photo, uploaded with the item when online. */
+    suspend fun addItem(item: FoodItem, photoJpeg: ByteArray? = null)
     suspend fun updateItem(item: FoodItem)
     suspend fun deleteItem(id: String)
 }

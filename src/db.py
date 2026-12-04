@@ -50,6 +50,7 @@ class User(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100), nullable=False)
     username = db.Column(db.String(50), unique=True, nullable=False, index=True)
+    email = db.Column(db.String(255), unique=True, nullable=True)
     password_hash = db.Column(db.String(255), nullable=False)
     session_token = db.Column(db.String(64), unique=True, nullable=True, index=True)
 
@@ -76,6 +77,7 @@ class User(db.Model):
     def serialize(self):
         return {
             **self.serialize_public(),
+            "email": self.email,
             "notify_expiring": self.notify_expiring,
             "household_id": self.household_id,
         }
@@ -139,19 +141,26 @@ class ShoppingListItem(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(150), nullable=False)
     store = db.Column(db.String(80), nullable=True)
+    # Short reason shown under the name, e.g. "Ran out today" or "Shared · running low"
+    note = db.Column(db.String(120), nullable=True)
     checked = db.Column(db.Boolean, nullable=False, default=False, index=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
 
     household_id = db.Column(db.Integer, db.ForeignKey("households.id"), nullable=False)
     added_by_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    checked_by_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
 
     household = db.relationship("Household", back_populates="shopping_list")
-    added_by = db.relationship("User")
+    added_by = db.relationship("User", foreign_keys=[added_by_id])
+    checked_by = db.relationship("User", foreign_keys=[checked_by_id])
 
     def serialize(self):
         return {
             "id": self.id,
             "name": self.name,
             "store": self.store,
+            "note": self.note,
             "checked": self.checked,
             "added_by": self.added_by.serialize_public(),
+            "checked_by": self.checked_by.serialize_public() if self.checked_by else None,
         }

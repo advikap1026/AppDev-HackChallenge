@@ -9,6 +9,7 @@ import com.example.fridgeapp.data.model.SortOrder
 import com.example.fridgeapp.data.model.StorageLocation
 import com.example.fridgeapp.data.repository.FoodRepository
 import com.example.fridgeapp.data.repository.HouseholdRepository
+import com.example.fridgeapp.data.repository.ShoppingRepository
 import com.example.fridgeapp.data.repository.UserRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -23,7 +24,8 @@ import java.util.UUID
 class FridgeViewModel(
     private val repo: FoodRepository = ServiceLocator.foodRepository,
     private val users: UserRepository = ServiceLocator.userRepository,
-    private val household: HouseholdRepository = ServiceLocator.householdRepository
+    private val household: HouseholdRepository = ServiceLocator.householdRepository,
+    private val shopping: ShoppingRepository = ServiceLocator.shoppingRepository
 ) : ViewModel() {
 
     private data class Controls(
@@ -98,22 +100,37 @@ class FridgeViewModel(
         controls.value = controls.value.copy(selectedId = null, message = "${item.name} removed")
     }
 
+    /** "Add to Grocery List" on the detail card. */
+    fun addToGrocery(item: FoodItem) = viewModelScope.launch {
+        val note = when {
+            item.daysLeft() < 0 -> "Expired"
+            item.isShared -> "Shared · running low"
+            else -> "Running low"
+        }
+        val error = shopping.add(item.name, note)
+        controls.value = controls.value.copy(message = error ?: "Added ${item.name} to the grocery list")
+    }
+
+    /** Save on the "Add to Pantry" dialog. [photoJpeg] is the picked image, if any. */
     fun addItem(
         name: String,
-        location: StorageLocation,
-        daysUntilExpiry: Int,
-        shared: Boolean
+        boughtOn: LocalDate,
+        expiresOn: LocalDate,
+        shared: Boolean,
+        photoJpeg: ByteArray?
     ) = viewModelScope.launch {
         repo.addItem(
             FoodItem(
                 id = UUID.randomUUID().toString(),
                 name = name.trim(),
-                location = location,
-                expiresOn = LocalDate.now().plusDays(daysUntilExpiry.toLong()),
+                location = StorageLocation.PANTRY,
+                expiresOn = expiresOn,
                 ownerName = users.user.value.name,
-                boughtOn = LocalDate.now(),
+                boughtOn = boughtOn,
                 isShared = shared
-            )
+            ),
+            photoJpeg
         )
+        controls.value = controls.value.copy(message = "${name.trim()} added")
     }
 }

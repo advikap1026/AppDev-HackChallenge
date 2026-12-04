@@ -3,12 +3,17 @@
 Run:  python src/app.py   (serves on http://0.0.0.0:8000)
 Auth: log in or register to get a token, then send  Authorization: Bearer <token>
 """
+import base64
+import binascii
 import json
 import os
+import re
+import uuid
 from datetime import date, timedelta
 from functools import wraps
 
-from flask import Flask, g, request
+from flask import Flask, g, request, send_from_directory
+from sqlalchemy import inspect, text
 
 from db import LOCATIONS, Household, Item, JoinRequest, ShoppingListItem, User, db, new_invite_code
 
@@ -16,6 +21,9 @@ from db import LOCATIONS, Household, Item, JoinRequest, ShoppingListItem, User, 
 # no matter which folder you run them from.
 HERE = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(HERE, os.environ.get("HOUSEMAID_DB", "housemaid.db"))
+# Uploaded food photos sit next to the database (inside the Docker volume when deployed)
+UPLOAD_DIR = os.path.join(os.path.dirname(DB_PATH), "uploads")
+MAX_PHOTO_BYTES = 5 * 1024 * 1024
 
 
 def create_app(db_uri=None):
@@ -25,8 +33,25 @@ def create_app(db_uri=None):
     db.init_app(app)
     with app.app_context():
         db.create_all()
+        add_missing_columns()
+    os.makedirs(UPLOAD_DIR, exist_ok=True)
     register_routes(app)
     return app
+
+
+def add_missing_columns():
+    """create_all() never changes existing tables, so add columns introduced after a database was made."""
+    new_columns = {
+        "users": {"email": "VARCHAR(255)"},
+        "shopping_list": {"note": "VARCHAR(120)", "checked_by_id": "INTEGER", "created_at": "DATETIME"},
+    }
+    inspector = inspect(db.engine)
+    with db.engine.begin() as conn:
+        for table, columns in new_columns.items():
+            existing = {c["name"] for c in inspector.get_columns(table)}
+            for name, sql_type in columns.items():
+                if name not in existing:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {sql_type}"))
 
 
 # ---------- helpers ----------
@@ -103,6 +128,31 @@ def apply_item_fields(item, data):
             setattr(item, flag, bool(data[flag]))
     if "photo_url" in data:
         item.photo_url = data["photo_url"] or None
+    if data.get("photo_base64"):
+        item.photo_url = save_photo(data["photo_base64"])
+
+
+def save_photo(encoded):
+    """Stores a base64 JPEG/PNG from the app and returns the path it's served at."""
+    try:
+        raw = base64.b64decode(str(encoded).split(",")[-1], validate=True)
+    except (binascii.Error, ValueError):
+        raise ValueError("photo_base64 isn't valid base64")
+    if len(raw) > MAX_PHOTO_BYTES:
+        raise ValueError("photo must be under 5 MB")
+    if raw.startswith(b"\xff\xd8"):
+        ext = "jpg"
+    elif raw.startswith(b"\x89PNG"):
+        ext = "png"
+    else:
+        raise ValueError("photo must be a JPEG or PNG")
+    filename = f"{uuid.uuid4().hex}.{ext}"
+    with open(os.path.join(UPLOAD_DIR, filename), "wb") as f:
+        f.write(raw)
+    return f"/uploads/{filename}"
+
+
+EMAIL_PATTERN = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 
 
 # ---------- routes ----------
@@ -112,6 +162,10 @@ def register_routes(app):
     @app.route("/")
     def health():
         return success({"app": "housemaid", "status": "ok"})
+
+    @app.route("/uploads/<path:filename>")
+    def uploaded_photo(filename):
+        return send_from_directory(UPLOAD_DIR, filename)
 
     # ----- accounts -----
 
@@ -127,7 +181,10 @@ def register_routes(app):
             return failure("password must be at least 4 characters")
         if User.query.filter_by(username=username).first():
             return failure("That username is taken", 409)
-        user = User(name=name or username, username=username)
+        email = str(data.get("email", "")).strip().lower() or None
+        if email and (not EMAIL_PATTERN.fullmatch(email) or User.query.filter_by(email=email).first()):
+            return failure("Use a different email", 409)
+        user = User(name=name or username, username=username, email=email)
         user.set_password(password)
         token = user.new_session()
         db.session.add(user)
@@ -141,7 +198,8 @@ def register_routes(app):
         user = User.query.filter_by(username=username).first()
         if user is None or not user.check_password(str(data.get("password", ""))):
             return failure("Wrong username or password", 401)
-        token = user.new_session()
+        # Reuse the current session so logging in on a second phone doesn't log out the first
+        token = user.session_token or user.new_session()
         db.session.commit()
         return success({"token": token, "user": user.serialize()})
 
@@ -166,6 +224,25 @@ def register_routes(app):
             if not name:
                 return failure("name can't be empty")
             g.user.name = name
+        if "username" in data:
+            username = str(data["username"]).strip().lstrip("@").lower()
+            if not username:
+                return failure("username can't be empty")
+            taken = User.query.filter(User.username == username, User.id != g.user.id).first()
+            if taken:
+                return failure("That username is taken", 409)
+            g.user.username = username
+        if "email" in data:
+            email = str(data["email"] or "").strip().lower() or None
+            if email and not EMAIL_PATTERN.fullmatch(email):
+                return failure("That email doesn't look right")
+            if email and User.query.filter(User.email == email, User.id != g.user.id).first():
+                return failure("That email is already used", 409)
+            g.user.email = email
+        if data.get("password"):
+            if len(str(data["password"])) < 4:
+                return failure("password must be at least 4 characters")
+            g.user.set_password(str(data["password"]))
         if "notify_expiring" in data:
             g.user.notify_expiring = bool(data["notify_expiring"])
         db.session.commit()
@@ -179,6 +256,20 @@ def register_routes(app):
         if g.user.household is None:
             return success({"household": None})
         return success({"household": g.user.household.serialize()})
+
+    @app.route("/api/households/preview/", methods=["GET"])
+    @login_required
+    def preview_household():
+        """Lets someone check they typed the right code ("Is this your home?") before asking to join."""
+        code = str(request.args.get("invite_code", "")).strip().upper()
+        house = Household.query.filter_by(invite_code=code).first()
+        if house is None:
+            return failure("No house has that code", 404)
+        return success({"household": {
+            "name": house.name,
+            "invite_code": house.invite_code,
+            "members": [m.serialize_public() for m in house.members],
+        }})
 
     @app.route("/api/households/", methods=["POST"])
     @login_required
@@ -336,7 +427,7 @@ def register_routes(app):
     @household_required
     def get_shopping_list():
         entries = ShoppingListItem.query.filter_by(household_id=g.user.household_id) \
-            .order_by(ShoppingListItem.checked, ShoppingListItem.id).all()
+            .order_by(ShoppingListItem.checked, ShoppingListItem.id.desc()).all()
         return success({"items": [e.serialize() for e in entries]})
 
     @app.route("/api/shopping/", methods=["POST"])
@@ -347,8 +438,21 @@ def register_routes(app):
         name = str(data.get("name", "")).strip()
         if not name:
             return failure("name is required")
+        existing = ShoppingListItem.query.filter(
+            ShoppingListItem.household_id == g.user.household_id,
+            db.func.lower(ShoppingListItem.name) == name.lower(),
+        ).first()
+        if existing is not None and not existing.checked:
+            return failure(f"{existing.name} is already on the list", 409)
+        if existing is not None:
+            # Grabbed before and needed again: put the same line back instead of adding a copy
+            existing.checked = False
+            existing.checked_by = None
+            existing.note = data.get("note") or existing.note
+            db.session.commit()
+            return success(existing.serialize(), 200)
         entry = ShoppingListItem(
-            name=name, store=data.get("store") or None,
+            name=name, store=data.get("store") or None, note=data.get("note") or None,
             household_id=g.user.household_id, added_by=g.user
         )
         db.session.add(entry)
@@ -363,6 +467,7 @@ def register_routes(app):
         if entry is None or entry.household_id != g.user.household_id:
             return failure("Shopping list item not found", 404)
         entry.checked = bool(body().get("checked", not entry.checked))
+        entry.checked_by = g.user if entry.checked else None
         db.session.commit()
         return success(entry.serialize())
 

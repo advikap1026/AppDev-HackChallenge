@@ -48,7 +48,7 @@ import com.example.fridgeapp.data.SampleData
 import com.example.fridgeapp.data.model.FoodItem
 import com.example.fridgeapp.data.model.OwnershipFilter
 import com.example.fridgeapp.data.model.SortOrder
-import com.example.fridgeapp.ui.components.Chip
+import com.example.fridgeapp.ui.components.FilterBar
 import com.example.fridgeapp.ui.components.FoodCard
 import com.example.fridgeapp.ui.components.SectionHeader
 import com.example.fridgeapp.ui.components.softShadow
@@ -92,7 +92,8 @@ fun FridgeScreen(viewModel: FridgeViewModel) {
             onClose = viewModel::closeItem,
             onSharedChange = { viewModel.setShared(item, it) },
             onRename = { viewModel.rename(item, it) },
-            onToss = { viewModel.tossItem(item) }
+            onToss = { viewModel.tossItem(item) },
+            onAddToGrocery = { viewModel.addToGrocery(item) }
         )
     }
 }
@@ -141,9 +142,14 @@ fun FridgeContent(
         item {
             SectionHeader("All Items", icon = R.drawable.ic_clock, modifier = Modifier.padding(horizontal = 25.dp))
             Spacer(Modifier.height(8.dp))
-            FilterRow(
-                filter = state.filter,
-                sort = state.sort,
+            FilterBar(
+                filterLabel = state.filter.label,
+                filterOptions = OwnershipFilter.entries,
+                selectedFilter = state.filter,
+                sortOptions = SortOrder.entries,
+                selectedSort = state.sort,
+                optionLabel = { it.label },
+                sortLabel = { it.label },
                 query = state.query,
                 onFilterChange = onFilterChange,
                 onSortChange = onSortChange,
@@ -180,115 +186,6 @@ fun FridgeContent(
             }
         }
     }
-}
-
-@Composable
-private fun FilterRow(
-    filter: OwnershipFilter,
-    sort: SortOrder,
-    query: String,
-    onFilterChange: (OwnershipFilter) -> Unit,
-    onSortChange: (SortOrder) -> Unit,
-    onQueryChange: (String) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    var filterOpen by remember { mutableStateOf(false) }
-    var sortOpen by remember { mutableStateOf(false) }
-
-    Row(modifier.fillMaxWidth().height(26.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Box {
-            Chip(
-                text = filter.label,
-                trailing = { Chevron(up = filterOpen) },
-                onClick = { filterOpen = true }
-            )
-            DropdownMenu(
-                expanded = filterOpen,
-                onDismissRequest = { filterOpen = false },
-                containerColor = White,
-                shape = RoundedCornerShape(8.dp)
-            ) {
-                OwnershipFilter.entries.forEach { option ->
-                    MenuOption(option.label, selected = option == filter) {
-                        onFilterChange(option)
-                        filterOpen = false
-                    }
-                }
-            }
-        }
-        Box {
-            Chip(
-                text = "Sort By",
-                trailing = { Chevron(up = sortOpen) },
-                onClick = { sortOpen = true }
-            )
-            DropdownMenu(
-                expanded = sortOpen,
-                onDismissRequest = { sortOpen = false },
-                containerColor = White,
-                shape = RoundedCornerShape(8.dp)
-            ) {
-                SortOrder.entries.forEach { option ->
-                    MenuOption(option.label, selected = option == sort) {
-                        onSortChange(option)
-                        sortOpen = false
-                    }
-                }
-            }
-        }
-        SearchPill(query, onQueryChange, Modifier.weight(1f))
-    }
-}
-
-@Composable
-private fun Chevron(up: Boolean) {
-    Icon(
-        painterResource(R.drawable.ic_chevron),
-        contentDescription = null,
-        tint = Ink,
-        modifier = Modifier.size(width = 8.dp, height = 5.dp).rotate(if (up) 0f else 180f)
-    )
-}
-
-@Composable
-private fun MenuOption(label: String, selected: Boolean, onClick: () -> Unit) {
-    DropdownMenuItem(
-        text = { Text(label, fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, color = Ink) },
-        onClick = onClick,
-        trailingIcon = if (selected) {
-            { Icon(painterResource(R.drawable.ic_check), contentDescription = "Selected", tint = Ink, modifier = Modifier.size(width = 10.dp, height = 8.dp)) }
-        } else null,
-        modifier = Modifier
-            .padding(horizontal = 4.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(if (selected) Sand else Color.Transparent)
-            .height(34.dp)
-    )
-}
-
-@Composable
-private fun SearchPill(query: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(17.dp)
-    BasicTextField(
-        value = query,
-        onValueChange = onQueryChange,
-        singleLine = true,
-        textStyle = TextStyle(fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, color = Ink),
-        cursorBrush = SolidColor(Ink),
-        modifier = modifier
-            .height(26.dp)
-            .softShadow(shape)
-            .clip(shape)
-            .background(White),
-        decorationBox = { inner ->
-            Box(Modifier.fillMaxSize().padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
-                if (query.isEmpty()) {
-                    Text("Search", fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, color = Placeholder)
-                }
-                inner()
-            }
-        }
-    )
 }
 
 @Preview(showBackground = true, widthDp = 390, heightDp = 844)
