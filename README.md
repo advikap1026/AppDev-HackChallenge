@@ -5,7 +5,7 @@
 One app to organize your shared fridge anywhere on campus. It eliminates confusion between roommates/suitemates and keeps the fridge organized to avoid food waste. Allows users to view what is in the fridge, what is running out, expiring soon, and who owns each item on the app. You can also filter by ownership. Households can be shared between users. You can remove the item from the household when it expires. 
 
 ## Screenshots
-<img width="247" height="536" alt="image" src="https://github.com/user-attachments/assets/377117cf-cb0f-4aef-939e-2c3f7566a0a2" />
+<img width="285" height="624" alt="image" src="https://github.com/user-attachments/assets/d502ba8b-2562-47f7-bc42-0346dee15e7a" />
 <img width="270" height="595" alt="image" src="https://github.com/user-attachments/assets/c3f31bde-3a32-4f5b-b0a4-6748ebcb9688" />
 <img width="265" height="589" alt="image" src="https://github.com/user-attachments/assets/2680baa7-fd59-4ab9-bbd5-e791e9c35777" />
 
