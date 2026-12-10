@@ -52,6 +52,14 @@ def add_missing_columns():
             for name, sql_type in columns.items():
                 if name not in existing:
                     conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {sql_type}"))
+        # Columns for features that were removed. They're NOT NULL in older databases,
+        # so leaving them in place makes every new signup fail.
+        removed_columns = {"users": ["notify_roommate_messages"]}
+        for table, columns in removed_columns.items():
+            existing = {c["name"] for c in inspector.get_columns(table)}
+            for name in columns:
+                if name in existing:
+                    conn.execute(text(f"ALTER TABLE {table} DROP COLUMN {name}"))
 
 
 # ---------- helpers ----------
